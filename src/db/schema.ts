@@ -82,9 +82,14 @@ export type OrgSettings = {
   smsEnabled: boolean;
 };
 
+export const orgStatus = pgEnum("org_status", ["active", "suspended"]);
+
 export const orgs = pgTable("orgs", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  /** URL-safe identifier, e.g. for the public /join/<slug> link. */
+  slug: text("slug").notNull().unique(),
+  status: orgStatus("status").notNull().default("active"),
   settings: jsonb("settings").$type<OrgSettings>().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -123,6 +128,8 @@ export const members = pgTable(
     inviteTokenHash: text("invite_token_hash"),
     invitedByMemberId: uuid("invited_by_member_id"),
     notifyPrefs: jsonb("notify_prefs").$type<NotifyPrefs>().notNull().default({}),
+    /** Platform super-admin access membership: hidden from team lists, pickers and alerts. */
+    hidden: boolean("hidden").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     joinedAt: timestamp("joined_at", { withTimezone: true }),
   },

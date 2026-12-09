@@ -8,7 +8,7 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return new Response("Unauthorized", { status: 401 });
   const now = new Date();
-  const orgs = await db.select().from(t.orgs);
+  const orgs = await db.select().from(t.orgs).where(eq(t.orgs.status, "active"));
   const result = { noShows: 0, longShifts: 0, missedPings: 0 };
 
   for (const org of orgs) {

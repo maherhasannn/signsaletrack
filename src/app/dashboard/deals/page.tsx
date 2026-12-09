@@ -4,6 +4,7 @@ import { db, t } from "@/db";
 import { requireCtx } from "@/lib/session";
 import { slotScope } from "@/lib/scope";
 import { Badge, Empty, PageHeader } from "@/components/ui";
+import { todayIn } from "@/lib/time";
 
 export const metadata = { title: "Deals" };
 
@@ -46,7 +47,7 @@ export default async function DealsPage() {
             <tbody>
               {deals.map((d) => {
                 const s = sById[d.id];
-                const today = new Date().toISOString().slice(0, 10);
+                const today = todayIn("America/Chicago");
                 const live = d.status === "published" && d.startDate && d.endDate && d.startDate <= today && today <= d.endDate;
                 return (
                   <tr key={d.id} className="hover:bg-slate-50">

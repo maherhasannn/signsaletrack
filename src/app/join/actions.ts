@@ -7,7 +7,7 @@ export type JoinState = { ok?: boolean; error?: string } | null;
 
 export async function applyToWork(_: JoinState, f: FormData): Promise<JoinState> {
   if (f.get("website")) return { ok: true }; // honeypot
-  const [org] = await db.select().from(t.orgs).limit(1);
+  const [org] = await db.select().from(t.orgs).where(and(eq(t.orgs.slug, String(f.get("org") || "")), eq(t.orgs.status, "active")));
   if (!org) return { error: "Applications aren't open yet." };
   const name = String(f.get("name") || "").trim();
   const country = String(f.get("country") || "US");
@@ -45,8 +45,13 @@ export async function applyToWork(_: JoinState, f: FormData): Promise<JoinState>
   return { ok: true };
 }
 
-export async function publicManagers() {
-  const [org] = await db.select().from(t.orgs).limit(1);
+export async function publicOrg(slug: string) {
+  const [org] = await db.select().from(t.orgs).where(and(eq(t.orgs.slug, slug), eq(t.orgs.status, "active")));
+  return org ?? null;
+}
+
+export async function publicManagers(orgId: string) {
+  const [org] = await db.select().from(t.orgs).where(eq(t.orgs.id, orgId));
   if (!org) return [];
   return db
     .select({ id: t.members.id, name: t.members.name })

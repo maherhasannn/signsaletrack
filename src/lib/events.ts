@@ -26,7 +26,7 @@ async function membersByIds(ids: (string | null | undefined)[]) {
 }
 
 async function owners(orgId: string) {
-  return db.select().from(t.members).where(and(eq(t.members.orgId, orgId), eq(t.members.role, "owner"), eq(t.members.status, "active")));
+  return db.select().from(t.members).where(and(eq(t.members.orgId, orgId), eq(t.members.role, "owner"), eq(t.members.status, "active"), eq(t.members.hidden, false)));
 }
 
 /** Managers who care about a store: the RM, the approver (delegate), and owners (owners default to no alerts). */

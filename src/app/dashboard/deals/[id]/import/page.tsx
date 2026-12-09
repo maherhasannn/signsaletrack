@@ -19,7 +19,7 @@ export default async function ImportPage({ params }: PageProps<"/dashboard/deals
   const managers = await db
     .select({ id: t.members.id, name: t.members.name, role: t.members.role })
     .from(t.members)
-    .where(and(eq(t.members.orgId, ctx.org.id), inArray(t.members.role, ["owner", "regional", "assistant"]), inArray(t.members.status, ["active", "invited"])))
+    .where(and(eq(t.members.orgId, ctx.org.id), eq(t.members.hidden, false), inArray(t.members.role, ["owner", "regional", "assistant"]), inArray(t.members.status, ["active", "invited"])))
     .orderBy(t.members.name);
   const contacts = await db
     .select({ id: t.members.id, name: t.members.name, email: t.members.email, companyCode: t.liquidatorCompanies.code })
