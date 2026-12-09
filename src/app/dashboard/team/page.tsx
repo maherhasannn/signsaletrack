@@ -10,7 +10,7 @@ export const metadata = { title: "Team" };
 export default async function TeamPage() {
   const ctx = await requireCtx(["owner", "regional"]);
   const isOwner = ctx.member.role === "owner";
-  const all = await db.select().from(t.members).where(eq(t.members.orgId, ctx.org.id)).orderBy(t.members.name);
+  const all = await db.select().from(t.members).where(and(eq(t.members.orgId, ctx.org.id), eq(t.members.hidden, false))).orderBy(t.members.name);
   const members = isOwner ? all.filter((m) => m.role !== "liquidator") : all.filter((m) => m.id === ctx.member.id || m.parentMemberId === ctx.member.id);
   const regionals = all.filter((m) => m.role === "regional");
   const companies = isOwner ? await db.select().from(t.liquidatorCompanies).where(eq(t.liquidatorCompanies.orgId, ctx.org.id)) : [];

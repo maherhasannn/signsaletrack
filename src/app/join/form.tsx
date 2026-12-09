@@ -7,7 +7,7 @@ const T = {
   es: { title: "Solicite trabajo como portador de letreros", sub: "Sostenga letreros en ventas de tiendas cerca de usted. Pago por hora.", name: "Nombre completo", phone: "Número de celular", email: "Correo (opcional)", city: "Ciudad", state: "Estado / Provincia", country: "País", lang: "Idioma preferido", mgr: "Gerente que le recomendó (opcional)", none: "Ninguno / no estoy seguro", consent: "Acepto recibir mensajes de texto de SignSaleTrack sobre turnos, enlaces de registro y horarios. Pueden aplicar tarifas. Responda STOP para cancelar, HELP para ayuda.", submit: "Enviar solicitud", done: "¡Gracias! Un gerente le contactará cuando haya trabajo cerca de usted.", toggle: "English" },
 };
 
-export function JoinForm({ managers }: { managers: { id: string; name: string }[] }) {
+export function JoinForm({ managers, orgSlug }: { managers: { id: string; name: string }[]; orgSlug: string }) {
   const [lang, setLang] = useState<"en" | "es">("en");
   const [state, action, pending] = useActionState(applyToWork, null);
   const s = T[lang];
@@ -22,6 +22,7 @@ export function JoinForm({ managers }: { managers: { id: string; name: string }[
         <button type="button" className="rounded-full border px-3 py-1 text-sm" onClick={() => setLang(lang === "en" ? "es" : "en")}>{s.toggle}</button>
       </div>
       <input type="hidden" name="language" value={lang} />
+      <input type="hidden" name="org" value={orgSlug} />
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div><label className="label">{s.name}</label><input name="name" required className="input py-3" autoComplete="name" /></div>
       <div><label className="label">{s.phone}</label><input name="phone" type="tel" required className="input py-3" autoComplete="tel" /></div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { resolveLink, workerShifts, currentShift } from "@/lib/worker-link";
-import { fmtLocal, fmtTime12, weekdayShort } from "@/lib/time";
+import { fmtLocal, fmtTime12, weekdayShort, todayIn } from "@/lib/time";
 import { WorkerApp, type WorkerData } from "./app";
 import { STRINGS } from "./i18n";
 
@@ -69,7 +69,7 @@ export default async function WorkerPage({ params }: PageProps<"/w/[token]">) {
   };
   // Shifts already finished today should show their summary rather than "no shift".
   if (!data.current) {
-    const doneToday = shifts.filter((x) => x.att?.clockOutAt && x.slot.date === new Date().toISOString().slice(0, 10));
+    const doneToday = shifts.filter((x) => x.att?.clockOutAt && x.slot.date === todayIn(x.store.timezone));
     const last = doneToday[doneToday.length - 1];
     if (last?.att) {
       data.current = {

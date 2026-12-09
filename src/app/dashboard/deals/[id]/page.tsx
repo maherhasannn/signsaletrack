@@ -44,7 +44,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
     : [];
   const linkBy = Object.fromEntries(links.map((l) => [l.workerId, l]));
 
-  const members = await db.select({ id: t.members.id, name: t.members.name, role: t.members.role, parent: t.members.parentMemberId }).from(t.members).where(eq(t.members.orgId, ctx.org.id));
+  const members = await db.select({ id: t.members.id, name: t.members.name, role: t.members.role, parent: t.members.parentMemberId }).from(t.members).where(and(eq(t.members.orgId, ctx.org.id), eq(t.members.hidden, false)));
   const mById = Object.fromEntries(members.map((m) => [m.id, m]));
   const liqContacts = role === "owner" ? members.filter((m) => m.role === "liquidator") : [];
 

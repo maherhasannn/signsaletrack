@@ -4,8 +4,8 @@ import { nextCookies } from "better-auth/next-js";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, t } from "@/db";
 import { sendEmail } from "./notify";
+import { isSuperAdmin } from "./platform";
 
-const ownerEmail = () => (process.env.OWNER_EMAIL || "").toLowerCase().trim();
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -26,7 +26,7 @@ export const auth = betterAuth({
     validateUserInfo: async ({ user, source }) => {
       if (source.action !== "create-user") return;
       const email = String(user.email || "").toLowerCase().trim();
-      if (email && email === ownerEmail()) return;
+      if (isSuperAdmin(email)) return;
       const rows = await db
         .select({ id: t.members.id })
         .from(t.members)

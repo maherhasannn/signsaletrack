@@ -23,7 +23,7 @@ export default async function ApplicantsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Applicants" subtitle="People who applied through the public form. Approve to add them to your worker database." />
-      <div className="max-w-xl"><CopyBox text={appUrl("/join")} label="Share this application link:" /></div>
+      <div className="max-w-xl"><CopyBox text={appUrl(`/join/${ctx.org.slug}`)} label="Share this application link:" /></div>
       {apps.length === 0 ? (
         <Empty>No pending applicants.</Empty>
       ) : (

@@ -13,7 +13,7 @@ export async function resolveLink(token: string) {
     .innerJoin(t.deals, eq(t.deals.id, t.workerLinks.dealId))
     .innerJoin(t.orgs, eq(t.orgs.id, t.deals.orgId))
     .where(and(eq(t.workerLinks.tokenHash, hashToken(token)), isNull(t.workerLinks.revokedAt)));
-  if (!row || row.worker.status === "blocked" || row.deal.status !== "published") return null;
+  if (!row || row.worker.status === "blocked" || row.deal.status !== "published" || row.org.status !== "active") return null;
   return row;
 }
 
