@@ -29,3 +29,39 @@ body { background: #f8fafc; color: #0f172a; }
 .table { @apply w-full text-left text-sm; }
 .table th { @apply border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
 .table td { @apply border-b border-slate-100 px-3 py-2 align-top; }
+
+/* ───────── Landing page ───────── */
+@keyframes sst-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes sst-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes sst-float-slow { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(0.5deg); } }
+@keyframes sst-blob { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(6%, 8%, 0) scale(1.08); } }
+@keyframes sst-blob-2 { 0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); } 50% { transform: translate3d(-8%, -5%, 0) scale(0.95); } }
+@keyframes sst-blob-3 { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(5%, -8%, 0); } }
+@keyframes sst-scan { 0% { transform: translateY(-10vh); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(110vh); opacity: 0; } }
+@keyframes sst-gradient { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes sst-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes sst-spin { to { transform: rotate(360deg); } }
+
+.sst-rise { animation: sst-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.sst-rise-float { animation: sst-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, sst-float 6s ease-in-out 1s infinite; }
+.sst-float-slow { animation: sst-float-slow 7s ease-in-out infinite; }
+.sst-blob { animation: sst-blob 18s ease-in-out infinite; will-change: transform; }
+.sst-blob-2 { animation: sst-blob-2 22s ease-in-out infinite; will-change: transform; }
+.sst-blob-3 { animation: sst-blob-3 26s ease-in-out infinite; will-change: transform; }
+.sst-scan { animation: sst-scan 7s linear infinite; }
+.sst-gradient-text {
+  background: linear-gradient(90deg, #ea580c, #f59e0b, #fb7185, #ea580c);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sst-gradient 6s linear infinite;
+}
+.sst-draw { stroke-dasharray: 20; animation: sst-draw 0.45s ease-out both; }
+.sst-spin { animation: sst-spin 1s linear infinite; transform-box: fill-box; transform-origin: center; }
+.sst-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  .sst-rise, .sst-rise-float, .sst-float-slow, .sst-blob, .sst-blob-2, .sst-blob-3, .sst-scan, .sst-gradient-text { animation: none !important; }
+}
