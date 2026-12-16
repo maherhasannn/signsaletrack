@@ -18,7 +18,7 @@ export default async function ExportPage({ searchParams }: PageProps<"/dashboard
   const companies = await db.select().from(t.liquidatorCompanies).where(eq(t.liquidatorCompanies.orgId, ctx.org.id));
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Export billable hours" subtitle="Excel file with one row per store per day, plus summary tabs by manager and by liquidator. Includes only data you can see." />
+      <PageHeader title="Export billable hours" subtitle="Excel file with one row per store per day, plus summary tabs by manager and by consultant. Includes only data you can see." />
       <form action="/api/export" method="get" className="card grid gap-4 p-6 md:grid-cols-2">
         <div><label className="label">From</label><input type="date" name="from" required defaultValue={selDeal?.startDate ?? weekAgo} className="input" /></div>
         <div><label className="label">To</label><input type="date" name="to" required defaultValue={selDeal?.endDate ?? today} className="input" /></div>
@@ -36,7 +36,7 @@ export default async function ExportPage({ searchParams }: PageProps<"/dashboard
           </div>
         )}
         <div>
-          <label className="label">Liquidator company</label>
+          <label className="label">Company</label>
           <select name="company" className="input"><option value="">All</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}</select>
         </div>
         <div className="md:col-span-2"><button className="btn-primary">Download Excel</button></div>

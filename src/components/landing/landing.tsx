@@ -53,7 +53,7 @@ export function Landing() {
             <span className="sst-gradient-text">Verified.</span>
           </h1>
           <p className="sst-rise mt-4 max-w-md [@media(max-height:700px)]:hidden text-[clamp(0.95rem,1.4vw,1.125rem)] text-slate-600" style={{ animationDelay: "160ms" }}>
-            Photo + GPS check-ins from any phone, no app required. Live dashboards for managers and liquidators, and billable hours exported to Excel in one click.
+            Photo + GPS check-ins from any phone, no app required. Live dashboards for managers and consultants, and billable hours exported to Excel in one click.
           </p>
           <div className="sst-rise mt-6 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
             <Link href="/login" className="btn-primary px-5 py-3 text-base shadow-lg shadow-orange-500/25">Sign in</Link>

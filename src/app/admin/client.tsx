@@ -52,7 +52,7 @@ export function OrgControls({ orgId, name, slug, status }: { orgId: string; name
         {status === "active" ? (
           confirming ? (
             <div className="space-y-2 rounded-md bg-red-50 p-3 text-xs text-red-900">
-              <p>Suspending blocks every manager and liquidator login, stops worker links and alerts for this company. Data is kept and you can reactivate anytime.</p>
+              <p>Suspending blocks every manager and consultant login, stops worker links and alerts for this company. Data is kept and you can reactivate anytime.</p>
               <div className="flex gap-2">
                 <button className="btn-danger px-2 py-1 text-xs" disabled={pending} onClick={() => start(async () => { await setOrgStatus(orgId, "suspended"); setConfirming(false); })}>Suspend organization</button>
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setConfirming(false)}>Cancel</button>
@@ -78,8 +78,8 @@ export function OrgInviteForm({ orgId, groups }: { orgId: string; groups: { id: 
       <input name="email" type="email" required placeholder="Email" className="input" />
       <select name="role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
         <option value="regional">Regional manager (new group)</option>
-        <option value="assistant">Assistant manager</option>
-        <option value="liquidator">Liquidator contact</option>
+        <option value="assistant">Team manager</option>
+        <option value="liquidator">Consultant</option>
         <option value="owner">Owner</option>
       </select>
       {role === "assistant" && (

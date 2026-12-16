@@ -140,7 +140,7 @@ export async function inviteToOrg(orgId: string, _: R | null, f: FormData): Prom
     if (!["owner", "regional", "assistant", "liquidator"].includes(role)) return { ok: false, error: "Pick a role" };
     const parent = (f.get("parentMemberId") as string) || null;
     if (role === "assistant") {
-      if (!parent) return { ok: false, error: "Pick the regional manager (group) for this assistant" };
+      if (!parent) return { ok: false, error: "Pick the regional manager (group) for this team manager" };
       await regionalInOrg(orgId, parent);
     }
     const r = await invite(org, s.user.name || "SignSaleTrack", { name: String(f.get("name") || ""), email: String(f.get("email") || ""), phone: String(f.get("phone") || ""), role, parentMemberId: parent }, f.get("send") === "on");
@@ -199,7 +199,7 @@ export async function setGroupApprover(orgId: string, groupId: string, assistant
     await regionalInOrg(orgId, groupId);
     if (assistantId) {
       const [a] = await db.select().from(t.members).where(and(eq(t.members.id, assistantId), eq(t.members.parentMemberId, groupId), eq(t.members.role, "assistant")));
-      if (!a) return { ok: false, error: "Pick one of this group's assistants" };
+      if (!a) return { ok: false, error: "Pick one of this group's team managers" };
     }
     await db.update(t.workerManagers).set({ delegateMemberId: assistantId }).where(eq(t.workerManagers.memberId, groupId));
     await adminAudit(orgId, s.user.email, "group.approver", "member", groupId, { assistantId });

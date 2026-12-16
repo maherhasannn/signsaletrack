@@ -15,17 +15,19 @@ export type DraftRow = {
   state: string;
   zip: string;
   country: string;
-  liquidatorCode: string; // "GA", "GB", "SB360" …
+  liquidatorCode: string; // company: "GA", "GB", "SB360" … (optional)
   consultantName: string;
   consultantPhone: string;
   consultantEmail: string;
-  liquidatorMemberId: string | null; // chosen liquidator contact
-  createContact: boolean; // create an invited liquidator contact from consultant name/email on publish
+  liquidatorMemberId: string | null; // chosen Consultant login
+  createContact: boolean; // create an invited Consultant login from consultant name/email on publish
   rep: string; // raw REP value
   walkers: number | null;
   discountMessage: string;
   banner: string;
   days: Record<string, DayCell>; // keyed by YYYY-MM-DD
+  /** Set when editing a published deal: this row is an existing store in the deal. */
+  live?: { dealStoreId: string; rep: string; repMemberId: string | null; liquidatorMemberId?: string | null };
 };
 
 export type Draft = {

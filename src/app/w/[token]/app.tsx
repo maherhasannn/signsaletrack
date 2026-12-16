@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { STRINGS, type Lang, type Strings } from "./i18n";
+import { CONTRACTOR_CLAUSE_EN, CONTRACTOR_CLAUSE_ES } from "@/lib/defaults";
 
 export type WorkerData = {
   token: string;
@@ -122,6 +123,13 @@ function Camera({ s, onShot, onClose }: { s: Strings; onShot: (b: Blob) => void;
   const [failed, setFailed] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // Lock the page behind the camera so it can't be scrolled/dragged while the camera is open.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -152,9 +160,13 @@ function Camera({ s, onShot, onClose }: { s: Strings; onShot: (b: Blob) => void;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black">
+    // Fills the visible viewport (dvh tracks Android/iOS browser toolbars). The video sits in a
+    // min-h-0 box so its intrinsic height can never push the shutter bar off-screen.
+    <div className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-black" style={{ overscrollBehavior: "none", touchAction: "none" }}>
       {!failed ? (
-        <video ref={video} playsInline muted className="h-full w-full flex-1 object-contain" />
+        <div className="relative min-h-0 flex-1">
+          <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-contain" />
+        </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-white">
           <p>{s.cameraBlocked}</p>
@@ -173,12 +185,12 @@ function Camera({ s, onShot, onClose }: { s: Strings; onShot: (b: Blob) => void;
           />
         </div>
       )}
-      <div className="flex items-center justify-between gap-4 bg-black/80 p-4">
+      <div className="flex shrink-0 items-center justify-between gap-4 bg-black px-4 pt-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
         <button className="rounded-lg px-4 py-3 text-white" onClick={onClose}>{s.cancel}</button>
         {!failed && (
-          <button onClick={capture} aria-label={s.capture} className="h-16 w-16 rounded-full border-4 border-white bg-white/30 active:bg-white/60" />
+          <button onClick={capture} aria-label={s.capture} className="h-20 w-20 shrink-0 rounded-full border-4 border-white bg-white/40 active:bg-white/70" />
         )}
-        <span className="w-16" />
+        <span className="w-20" />
       </div>
     </div>
   );
@@ -250,6 +262,7 @@ export function WorkerApp({ data }: { data: WorkerData }) {
   const geo = useGeo();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [ack, setAck] = useState(false);
   const api = (path: string) => `/api/w/${data.token}/${path}`;
 
   const toggleLang = () => {
@@ -258,7 +271,7 @@ export function WorkerApp({ data }: { data: WorkerData }) {
     fetch(api("accept"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ language: next }) }).catch(() => {});
   };
 
-  const accept = async (body: { rules?: boolean; consent?: boolean }) => {
+  const accept = async (body: { rules?: boolean; contractorAck?: boolean; consent?: boolean }) => {
     setBusy(true);
     await fetch(api("accept"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
     setBusy(false);
@@ -276,7 +289,11 @@ export function WorkerApp({ data }: { data: WorkerData }) {
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">{s.rulesTitle}</h2>
         <div className="max-h-[55vh] overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed">{lang === "es" ? data.rulesEs : data.rulesEn}</div>
-        <button disabled={busy} className="w-full rounded-xl bg-brand-600 py-4 text-lg font-semibold text-white" onClick={() => accept({ rules: true })}>{s.agree}</button>
+        <label className="flex items-start gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-sm font-medium leading-relaxed text-amber-950">
+          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0" />
+          <span>{lang === "es" ? CONTRACTOR_CLAUSE_ES : CONTRACTOR_CLAUSE_EN}</span>
+        </label>
+        <button disabled={busy || !ack} className="w-full rounded-xl bg-brand-600 py-4 text-lg font-semibold text-white disabled:opacity-40" onClick={() => accept({ rules: true, contractorAck: true })}>{s.agree}</button>
       </section>
     );
   } else if (cur?.canada && !data.consentAccepted) {

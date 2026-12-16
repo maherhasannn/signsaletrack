@@ -50,6 +50,18 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
 export const ROLE_LABEL: Record<string, string> = {
   owner: "Owner",
   regional: "Regional manager",
-  assistant: "Assistant manager",
-  liquidator: "Liquidator",
+  assistant: "Team manager",
+  liquidator: "Consultant",
 };
+
+/** "Label: Name · (555) 123-4567" with a tap-to-call link. */
+export function ContactLine({ label, c }: { label: string; c: { name: string; phone: string | null } | null }) {
+  if (!c) return <div className="text-xs text-slate-400">{label}: —</div>;
+  return (
+    <div className="text-xs text-slate-600">
+      {label}: <b className="font-medium text-slate-800">{c.name}</b>
+      {" · "}
+      {c.phone ? <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className="text-brand-700 hover:underline">{c.phone}</a> : "no phone on file"}
+    </div>
+  );
+}

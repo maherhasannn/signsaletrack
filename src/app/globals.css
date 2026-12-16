@@ -65,3 +65,15 @@ body { background: #f8fafc; color: #0f172a; }
 @media (prefers-reduced-motion: reduce) {
   .sst-rise, .sst-rise-float, .sst-float-slow, .sst-blob, .sst-blob-2, .sst-blob-3, .sst-scan, .sst-gradient-text { animation: none !important; }
 }
+
+/* StickyScroll: the table's own scrollbar is replaced by one pinned to the bottom of the screen. */
+.sticky-scroll-body { scrollbar-width: none; }
+.sticky-scroll-body::-webkit-scrollbar { display: none; }
+/* Always-visible bar (macOS/mobile otherwise hide overlay scrollbars until you scroll). */
+.sticky-scroll-bar { height: 16px; }
+/* Firefox only: Chrome ignores ::-webkit-scrollbar (and falls back to hidden overlay bars) when these are set. */
+@supports (-moz-appearance: none) { .sticky-scroll-bar { scrollbar-width: auto; scrollbar-color: #94a3b8 #f1f5f9; } }
+.sticky-scroll-bar::-webkit-scrollbar { height: 14px; -webkit-appearance: none; }
+.sticky-scroll-bar::-webkit-scrollbar-track { background: #f1f5f9; }
+.sticky-scroll-bar::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 7px; border: 3px solid #f1f5f9; }
+.sticky-scroll-bar::-webkit-scrollbar-thumb:hover { background: #64748b; }

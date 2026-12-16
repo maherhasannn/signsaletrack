@@ -56,7 +56,7 @@ export default async function TeamPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Team" subtitle={isOwner ? "Org chart, invites and REP aliases." : "Your assistant managers. The owner can see everyone you add."} />
+      <PageHeader title="Team" subtitle={isOwner ? "Org chart, invites and REP aliases." : "Your team managers. The owner can see everyone you add."} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card overflow-hidden lg:col-span-2">
@@ -71,7 +71,7 @@ export default async function TeamPage() {
           </table>
         </div>
         <div className="card p-4">
-          <h2 className="mb-3 font-semibold">{isOwner ? "Invite someone" : "Add an assistant manager"}</h2>
+          <h2 className="mb-3 font-semibold">{isOwner ? "Invite someone" : "Add a team manager"}</h2>
           <InviteForm
             isOwner={isOwner}
             regionals={regionals.map((r) => ({ id: r.id, name: r.name }))}

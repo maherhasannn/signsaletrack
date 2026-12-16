@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { assignWorker, createAndAssign, unassign, sendLinks, copyLink, searchWorkers, setStoreApprover, setStoreRep } from "./actions";
+import { startLiveEdit, dealDeletionImpact, deleteDeal } from "../actions";
 
 type W = { id: string; name: string; phone: string | null; email: string | null; city: string | null; state: string | null };
 
@@ -211,5 +212,71 @@ export function StoreControls({ dealStoreId, isOwner, repId, approverId, assista
         </select>
       )}
     </div>
+  );
+}
+
+/** Owner: open the live deal in the editable grid. */
+export function EditDealButton({ dealId, inProgress }: { dealId: string; inProgress: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <button className="btn-secondary" disabled={pending} onClick={() => start(async () => { await startLiveEdit(dealId); })}>
+      {pending ? "Opening…" : inProgress ? "Continue editing" : "Edit deal"}
+    </button>
+  );
+}
+
+/** Owner: permanently delete the deal. Requires typing the deal name; shows what will be lost. */
+export function DeleteDealButton({ dealId }: { dealId: string }) {
+  const [open, setOpen] = useState(false);
+  const [impact, setImpact] = useState<{ name: string; stores: number; shifts: number; worked: number; photos: number } | null>(null);
+  const [typed, setTyped] = useState("");
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <>
+      <button
+        className="btn-ghost text-red-700"
+        onClick={() => { setOpen(true); setTyped(""); setErr(""); start(async () => setImpact(await dealDeletionImpact(dealId))); }}
+      >
+        Delete deal…
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-20" onClick={() => setOpen(false)}>
+          <div className="card w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-red-700">Delete this deal permanently?</h3>
+            {!impact ? (
+              <p className="mt-3 text-sm text-slate-500">Checking what will be deleted…</p>
+            ) : (
+              <>
+                <ul className="mt-3 space-y-1 text-sm">
+                  <li>{impact.stores} store{impact.stores === 1 ? "" : "s"} and {impact.shifts} scheduled shift{impact.shifts === 1 ? "" : "s"}</li>
+                  <li className={impact.worked ? "font-semibold text-red-700" : ""}>{impact.worked} worked shift{impact.worked === 1 ? "" : "s"} (check-ins, hours, GPS history)</li>
+                  <li className={impact.photos ? "font-semibold text-red-700" : ""}>{impact.photos} photo{impact.photos === 1 ? "" : "s"}</li>
+                </ul>
+                {impact.worked > 0 && (
+                  <p className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">
+                    Worked shifts will disappear from hour exports and can&apos;t be sent to finance afterwards. Consider <b>exporting hours</b> first.
+                  </p>
+                )}
+                <p className="mt-3 text-sm text-slate-600">Worker contacts are kept. This can&apos;t be undone.</p>
+                <label className="label mt-4">Type the deal name to confirm: <b className="normal-case text-slate-900">{impact.name}</b></label>
+                <input autoFocus className="input" value={typed} onChange={(e) => setTyped(e.target.value)} />
+                {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+                <div className="mt-4 flex justify-end gap-2">
+                  <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+                  <button
+                    className="btn-danger"
+                    disabled={pending || typed.trim() !== impact.name.trim()}
+                    onClick={() => start(async () => { const r = await deleteDeal(dealId, typed); if (r && !r.ok) setErr(r.error ?? "Delete failed"); })}
+                  >
+                    {pending ? "Deleting…" : "Delete deal"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

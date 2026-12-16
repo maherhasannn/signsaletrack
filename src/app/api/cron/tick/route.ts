@@ -68,7 +68,7 @@ export async function GET(req: Request) {
       await onLongShift(a.id).catch((e) => console.error("longShift notify", e));
     }
 
-    // 3) Missed hourly "I'm on post" (flag only; hours are unaffected).
+    // 3) Missed hourly "I'm on site" (flag only; hours are unaffected).
     const grace = (s.pingIntervalMinutes + 15) * 60_000;
     const missed = await db
       .select({ id: t.attendance.id, flags: t.attendance.flags })

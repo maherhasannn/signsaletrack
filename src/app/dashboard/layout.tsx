@@ -18,7 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ...(manager ? [{ href: "/dashboard/applicants", label: "Applicants" }] : []),
     ...(manager ? [{ href: "/dashboard/export", label: "Export" }] : []),
     ...(role === "owner" || role === "regional" ? [{ href: "/dashboard/team", label: "Team" }] : []),
-    ...(role === "owner" ? [{ href: "/dashboard/liquidators", label: "Liquidators" }] : []),
+    ...(role === "owner" ? [{ href: "/dashboard/liquidators", label: "Consultants" }] : []),
     { href: "/dashboard/settings", label: "Settings" },
   ];
   return (

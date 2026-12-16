@@ -336,7 +336,7 @@ function approved(ctx: CanvasRenderingContext2D, t: number) {
   ctx.textAlign = "center";
   font(ctx, 24, 800);
   ctx.fillStyle = "#fff";
-  ctx.fillText("I'm on post", W / 2, 555 + 14 * (1 - k2));
+  ctx.fillText("I'm on site", W / 2, 555 + 14 * (1 - k2));
   font(ctx, 12, 500);
   ctx.fillStyle = MUTED;
   ctx.fillText("Tap once an hour while you work · last check 0 min", W / 2, 624);

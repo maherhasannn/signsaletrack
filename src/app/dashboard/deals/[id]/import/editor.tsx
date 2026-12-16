@@ -4,10 +4,13 @@ import type { DayCell, Draft, DraftRow } from "@/lib/import/types";
 import { draftIssues } from "@/lib/import/validate";
 import { parseDayCell, formatDayCell } from "@/lib/import/timeparse";
 import { dateRange, weekdayShort } from "@/lib/time";
-import { saveDraft, publishDeal, deleteDraft, mapAlias } from "../../actions";
+import { saveDraft, publishDeal, deleteDraft, mapAlias, applyLiveEditAction, discardLiveEdit } from "../../actions";
+import type { Affected } from "@/lib/import/live-edit";
+import { StickyScroll } from "@/components/sticky-scroll";
 
 type Opt = { id: string; name: string };
 type Contact = { id: string; name: string; email: string; companyCode: string | null };
+type Company = { code: string; name: string };
 
 const isEmpty = (c?: DayCell) => !c || c.kind === "missing" || c.kind === "marked";
 
@@ -16,22 +19,56 @@ export function DraftEditor({
   initial,
   managers,
   initialAliases,
-  companyCodes,
+  companyList,
   contacts,
+  mode = "draft",
+  locks = {},
+  todays = {},
+  workedDates = [],
+  newRowFirstDate = "",
 }: {
   dealId: string;
   initial: Draft;
   managers: Opt[];
   initialAliases: Record<string, string>;
-  companyCodes: string[];
+  companyList: Company[];
   contacts: Contact[];
+  /** "live" = editing a published deal (changes apply on "Apply changes"). */
+  mode?: "draft" | "live";
+  /** Live mode: dealStoreId → dates that are locked (started / worked / in the past). */
+  locks?: Record<string, string[]>;
+  /** Live mode: dealStoreId → that store's local today (earlier dates are locked). */
+  todays?: Record<string, string>;
+  /** Live mode: dates with shifts that started or were worked (must stay in the date range). */
+  workedDates?: string[];
+  /** Live mode: new stores can't get shifts before this date. */
+  newRowFirstDate?: string;
 }) {
+  const live = mode === "live";
+  const companyCodes = companyList.map((c) => c.code);
   const [draft, setDraft] = useState<Draft>(initial);
   const [aliases, setAliases] = useState(initialAliases);
   const [saveState, setSaveState] = useState<"saved" | "dirty" | "saving">("saved");
   const [err, setErr] = useState("");
   const [publishing, startPublish] = useTransition();
+  const [affected, setAffected] = useState<Affected[] | null>(null);
   const first = useRef(true);
+  const footer = useRef<HTMLDivElement>(null);
+  const [footerH, setFooterH] = useState(64);
+  useEffect(() => {
+    const el = footer.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFooterH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const isLocked = (r: DraftRow, d: string) => {
+    if (!live) return false;
+    if (!r.live) return !!newRowFirstDate && d < newRowFirstDate;
+    const today = todays[r.live.dealStoreId] ?? newRowFirstDate;
+    return (!!today && d < today) || (locks[r.live.dealStoreId] ?? []).includes(d);
+  };
+  const lockedFor = (r: DraftRow) => new Set(draft.dates.filter((d) => isLocked(r, d)));
 
   const companies = useMemo(() => {
     const m: Record<string, string> = {};
@@ -40,7 +77,15 @@ export function DraftEditor({
     draft.rows.forEach((r) => r.liquidatorCode && (m[r.liquidatorCode.toUpperCase()] = r.liquidatorCode));
     return m;
   }, [companyCodes, draft.rows]);
-  const issues = useMemo(() => draftIssues(draft, { aliases, companies }), [draft, aliases, companies]);
+  const baseIssues = useMemo(() => draftIssues(draft, { aliases, companies }), [draft, aliases, companies]);
+  // Live mode: the deal's dates must still cover every locked (worked/started) day.
+  const issues = useMemo(() => {
+    if (!live) return baseIssues;
+    const dates = new Set(draft.dates);
+    const dropped = workedDates.filter((d) => !dates.has(d));
+    if (!dropped.length) return baseIssues;
+    return { ...baseIssues, top: [`Dates with worked shifts can't be removed (${dropped.join(", ")})`, ...baseIssues.top], count: baseIssues.count + 1 };
+  }, [baseIssues, live, workedDates, draft.dates]);
 
   // Autosave
   useEffect(() => {
@@ -68,9 +113,25 @@ export function DraftEditor({
         startDate,
         endDate,
         dates,
-        rows: d.rows.map((r) => ({ ...r, days: Object.fromEntries(dates.map((dt) => [dt, r.days[dt] ?? { kind: "missing" }])) })),
+        // Newly added dates that are already in the past (live edit) start as Closed and stay locked.
+        rows: d.rows.map((r) => ({ ...r, days: Object.fromEntries(dates.map((dt) => [dt, r.days[dt] ?? (isLocked(r, dt) ? { kind: "closed" } : { kind: "missing" })])) })),
       };
     });
+
+  const addStore = () =>
+    update((d) => ({
+      ...d,
+      rows: [
+        ...d.rows,
+        {
+          key: `new-${Date.now()}`,
+          include: true, storeNumber: "", brand: d.brand, locationName: "", address: "", city: "", state: "", zip: "", country: "US",
+          liquidatorCode: "", consultantName: "", consultantPhone: "", consultantEmail: "", liquidatorMemberId: null, createContact: false,
+          rep: "", walkers: null, discountMessage: "", banner: "",
+          days: Object.fromEntries(d.dates.map((dt) => [dt, live && newRowFirstDate && dt < newRowFirstDate ? { kind: "closed" } : { kind: "missing" }])) as Record<string, DayCell>,
+        },
+      ],
+    }));
 
   const unmappedReps = [...new Set(draft.rows.filter((r) => r.include && r.rep && !aliases[r.rep.toUpperCase()]).map((r) => r.rep.toUpperCase()))];
   const included = draft.rows.filter((r) => r.include);
@@ -117,8 +178,8 @@ export function DraftEditor({
       {/* Bulk tools */}
       <BulkTools draft={draft} update={update} />
 
-      {/* Grid */}
-      <div className="card overflow-x-auto">
+      {/* Grid — horizontal scrollbar stays pinned to the bottom of the screen */}
+      <StickyScroll className="card" bottomOffset={footerH}>
         <table className="table min-w-max">
           <thead>
             <tr>
@@ -129,7 +190,7 @@ export function DraftEditor({
               <th>City</th>
               <th>ST</th>
               <th>Co</th>
-              <th>Liquidator contact</th>
+              <th>Consultant</th>
               <th>REP</th>
               <th>Walkers</th>
               {draft.dates.map((d) => (
@@ -142,17 +203,18 @@ export function DraftEditor({
           <tbody>
             {draft.rows.map((r) => {
               const iss = issues.byRow[r.key] ?? [];
+              const locked = lockedFor(r);
               const bad = (f: string) => (iss.some((i) => i.field === f) ? "ring-2 ring-red-300" : "");
               return (
                 <tr key={r.key} className={r.include ? "" : "opacity-40"}>
-                  <td><input type="checkbox" checked={r.include} onChange={(e) => updateRow(r.key, { include: e.target.checked })} title="Include this store" /></td>
-                  <td><input className={`input w-20 py-1 ${bad("storeNumber")}`} value={r.storeNumber} onChange={(e) => updateRow(r.key, { storeNumber: e.target.value })} /></td>
-                  <td><input className={`input w-36 py-1 ${bad("brand")}`} value={r.brand} onChange={(e) => updateRow(r.key, { brand: e.target.value })} /></td>
+                  <td><input type="checkbox" checked={r.include} onChange={(e) => updateRow(r.key, { include: e.target.checked })} title={r.live && locked.size ? "Untick to remove this store's future shifts (worked days are kept)" : "Include this store"} /></td>
+                  <td><input disabled={!!r.live} title={r.live ? "Store # can't change on a live deal" : undefined} className={`input w-20 py-1 disabled:bg-slate-50 ${bad("storeNumber")}`} value={r.storeNumber} onChange={(e) => updateRow(r.key, { storeNumber: e.target.value })} /></td>
+                  <td><input disabled={!!r.live} className={`input w-36 py-1 disabled:bg-slate-50 ${bad("brand")}`} value={r.brand} onChange={(e) => updateRow(r.key, { brand: e.target.value })} /></td>
                   <td><input className={`input w-56 py-1 ${bad("address")}`} value={r.address} onChange={(e) => updateRow(r.key, { address: e.target.value })} /></td>
                   <td><input className={`input w-32 py-1 ${bad("city")}`} value={r.city} onChange={(e) => updateRow(r.key, { city: e.target.value })} /></td>
                   <td><input className={`input w-14 py-1 uppercase ${bad("state")}`} value={r.state} onChange={(e) => updateRow(r.key, { state: e.target.value.toUpperCase() })} /></td>
                   <td>
-                    <input list="company-codes" className={`input w-20 py-1 uppercase ${bad("liquidatorCode")}`} value={r.liquidatorCode} onChange={(e) => updateRow(r.key, { liquidatorCode: e.target.value.toUpperCase() })} />
+                    <CompanyCell value={r.liquidatorCode} companies={companyList} onChange={(v) => updateRow(r.key, { liquidatorCode: v })} />
                   </td>
                   <td>
                     <div className="w-52 space-y-1">
@@ -172,7 +234,7 @@ export function DraftEditor({
                   <td><input type="number" min={1} max={20} className={`input w-16 py-1 ${bad("walkers")}`} value={r.walkers ?? ""} onChange={(e) => updateRow(r.key, { walkers: e.target.value ? Number(e.target.value) : null })} /></td>
                   {draft.dates.map((d) => (
                     <td key={d}>
-                      <DayInput key={formatDayCell(r.days[d]) + r.days[d]?.kind} cell={r.days[d]} invalid={!!bad(`day:${d}`)} onChange={(c) => setDay(r.key, d, c)} />
+                      <DayInput key={formatDayCell(r.days[d]) + r.days[d]?.kind} cell={r.days[d]} locked={locked.has(d)} invalid={!!bad(`day:${d}`)} onChange={(c) => setDay(r.key, d, c)} />
                     </td>
                   ))}
                   <td><input className="input w-28 py-1" value={r.discountMessage} onChange={(e) => updateRow(r.key, { discountMessage: e.target.value })} /></td>
@@ -182,39 +244,96 @@ export function DraftEditor({
             })}
           </tbody>
         </table>
-        <datalist id="company-codes">{companyCodes.map((c) => <option key={c} value={c} />)}</datalist>
-      </div>
+      </StickyScroll>
+      <button className="btn-secondary" onClick={addStore}>+ Add store</button>
 
       {/* Footer */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <div ref={footer} className="sticky bottom-0 z-30 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
         <span className="text-sm text-slate-600">{included.length} stores · {slotCount} shifts</span>
-        <span className="text-xs text-slate-400">{saveState === "saved" ? "Draft saved" : saveState === "saving" ? "Saving…" : "Unsaved changes"}</span>
+        <span className="text-xs text-slate-400">{saveState === "saved" ? (live ? "Edits saved (not live yet)" : "Draft saved") : saveState === "saving" ? "Saving…" : "Unsaved changes"}</span>
         {issues.count > 0 ? (
           <span className="text-sm font-medium text-red-600" title={[...issues.top, ...Object.values(issues.byRow).flat().map((i) => i.message)].slice(0, 30).join("\n")}>
             {issues.count} issue{issues.count > 1 ? "s" : ""} to fix{issues.top.length ? `: ${issues.top[0]}` : ""}
           </span>
         ) : (
-          <span className="text-sm font-medium text-emerald-700">Ready to publish</span>
+          <span className="text-sm font-medium text-emerald-700">{live ? "Ready to apply" : "Ready to publish"}</span>
         )}
         {err && <span className="text-sm text-red-600">{err}</span>}
         <div className="ml-auto flex gap-2">
-          <button className="btn-ghost text-red-600" onClick={() => { if (confirm("Delete this draft?")) deleteDraft(dealId); }}>Delete draft</button>
-          <button
-            className="btn-primary"
-            disabled={issues.count > 0 || publishing}
-            onClick={() => startPublish(async () => { setErr(""); const r = await publishDeal(dealId, draft); if (r && !r.ok) setErr(r.error ?? "Publish failed"); })}
-          >
-            {publishing ? "Publishing…" : "Publish deal"}
-          </button>
+          {live ? (
+            <>
+              <button className="btn-ghost" disabled={publishing} onClick={() => startPublish(async () => { await discardLiveEdit(dealId); })}>Discard changes</button>
+              <button
+                className="btn-primary"
+                disabled={issues.count > 0 || publishing}
+                onClick={() => startPublish(async () => {
+                  setErr("");
+                  const r = await applyLiveEditAction(dealId, draft);
+                  if (r && !r.ok) { if (r.affected?.length) setAffected(r.affected); else setErr(r.error ?? "Couldn't apply changes"); }
+                })}
+              >
+                {publishing ? "Applying…" : "Apply changes"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn-ghost text-red-600" onClick={() => { if (confirm("Delete this draft?")) deleteDraft(dealId); }}>Delete draft</button>
+              <button
+                className="btn-primary"
+                disabled={issues.count > 0 || publishing}
+                onClick={() => startPublish(async () => { setErr(""); const r = await publishDeal(dealId, draft); if (r && !r.ok) setErr(r.error ?? "Publish failed"); })}
+              >
+                {publishing ? "Publishing…" : "Publish deal"}
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {affected && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-20" onClick={() => setAffected(null)}>
+          <div className="card w-full max-w-xl p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold">These walkers will be unassigned</h3>
+            <p className="mt-1 text-sm text-slate-600">Your changes remove or move shifts that already have a walker assigned. Applying will unassign them. They won&apos;t be notified automatically.</p>
+            <ul className="mt-3 max-h-80 divide-y overflow-y-auto rounded border text-sm">
+              {affected.map((a) => (
+                <li key={a.slotId} className="flex justify-between gap-3 px-3 py-2">
+                  <span><b>{a.worker}</b> · {a.store}</span>
+                  <span className="whitespace-nowrap text-slate-500">{a.date} {a.time} · {a.reason === "removed" ? "shift removed" : "time changed"}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => setAffected(null)}>Go back</button>
+              <button
+                className="btn-danger"
+                disabled={publishing}
+                onClick={() => startPublish(async () => {
+                  setErr("");
+                  const r = await applyLiveEditAction(dealId, draft, affected.map((a) => a.slotId));
+                  if (r && !r.ok) { if (r.affected?.length) setAffected(r.affected); else { setAffected(null); setErr(r.error ?? "Couldn't apply changes"); } }
+                })}
+              >
+                {publishing ? "Applying…" : `Unassign ${affected.length} & apply`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function DayInput({ cell, invalid, onChange }: { cell?: DayCell; invalid: boolean; onChange: (c: DayCell) => void }) {
+function DayInput({ cell, invalid, locked, onChange }: { cell?: DayCell; invalid: boolean; locked?: boolean; onChange: (c: DayCell) => void }) {
   const [text, setText] = useState(formatDayCell(cell));
   const [bad, setBad] = useState(false);
+  if (locked) {
+    return (
+      <div className="w-28 rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500" title="Locked: this day has started or has check-ins">
+        🔒 {formatDayCell(cell) || "—"}
+      </div>
+    );
+  }
   const color = cell?.kind === "closed" ? "bg-slate-100 text-slate-500" : cell?.kind === "shift" ? "bg-emerald-50" : "";
   return (
     <input
@@ -266,7 +385,7 @@ function BulkTools({ draft, update }: { draft: Draft; update: (fn: (d: Draft) =>
     update((d) => {
       let n = 0;
       d.rows.forEach((r) => targetDates.forEach((dt) => { if (r.include && isEmpty(r.days[dt])) { r.days[dt] = cell; n++; } }));
-      setMsg(`Filled ${n} empty day cell${n === 1 ? "" : "s"}.`);
+      queueMicrotask(() => setMsg(`Filled ${n} empty day cell${n === 1 ? "" : "s"}.`));
       return d;
     });
 
@@ -306,29 +425,54 @@ function BulkTools({ draft, update }: { draft: Draft; update: (fn: (d: Draft) =>
             onClick={() => {
               const n = Number(walkers);
               if (!n) return;
-              update((d) => { let c = 0; d.rows.forEach((r) => { if (r.include && !r.walkers) { r.walkers = n; c++; } }); setMsg(`Set walkers on ${c} stores.`); return d; });
+              update((d) => { let c = 0; d.rows.forEach((r) => { if (r.include && !r.walkers) { r.walkers = n; c++; } }); queueMicrotask(() => setMsg(`Set walkers on ${c} stores.`)); return d; });
             }}
           >Fill walkers</button>
         </div>
         <div className="flex items-end gap-2">
           <div>
-            <label className="label">Liquidator co.</label>
+            <label className="label">Company</label>
             <input className="input w-24 py-1 uppercase" placeholder="GB" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
           </div>
           <button
             className="btn-secondary py-1"
             onClick={() => {
               if (!code) return;
-              update((d) => { let c = 0; d.rows.forEach((r) => { if (r.include && !r.liquidatorCode) { r.liquidatorCode = code; c++; } }); setMsg(`Set company on ${c} stores.`); return d; });
+              update((d) => { let c = 0; d.rows.forEach((r) => { if (r.include && !r.liquidatorCode) { r.liquidatorCode = code; c++; } }); queueMicrotask(() => setMsg(`Set company on ${c} stores.`)); return d; });
             }}
-          >Fill company</button>
+          >Fill empty company cells</button>
         </div>
         <button
           className="btn-ghost py-1 text-xs"
-          onClick={() => update((d) => { let c = 0; d.rows.forEach((r) => { if (r.include && !r.liquidatorMemberId && r.consultantEmail && !r.createContact) { r.createContact = true; c++; } }); setMsg(`Will create ${c} liquidator contacts from the sheet.`); return d; })}
+          onClick={() => update((d) => { let c = 0; d.rows.forEach((r) => { if (r.include && !r.liquidatorMemberId && r.consultantEmail && !r.createContact) { r.createContact = true; c++; } }); queueMicrotask(() => setMsg(`Will create ${c} consultant logins from the sheet.`)); return d; })}
         >Create contacts from sheet consultants</button>
       </div>
       {msg && <p className="mt-2 text-xs text-emerald-700">{msg}</p>}
     </div>
+  );
+}
+
+/** Company per store: pick a known company, leave blank (optional), or type a new code. */
+function CompanyCell({ value, companies, onChange }: { value: string; companies: Company[]; onChange: (v: string) => void }) {
+  const known = !value || companies.some((c) => c.code === value);
+  const [typing, setTyping] = useState(!known);
+  if (typing || !known) {
+    return (
+      <div className="flex w-32 items-center gap-1">
+        <input autoFocus className="input w-24 py-1 uppercase" placeholder="New code" value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} />
+        <button className="text-xs text-slate-400 hover:text-slate-700" title="Pick from list" onClick={() => { setTyping(false); if (!companies.some((c) => c.code === value)) onChange(""); }}>▾</button>
+      </div>
+    );
+  }
+  return (
+    <select
+      className="input w-32 py-1 text-xs"
+      value={value}
+      onChange={(e) => (e.target.value === "__new" ? (setTyping(true), onChange("")) : onChange(e.target.value))}
+    >
+      <option value="">— none —</option>
+      {companies.map((c) => <option key={c.code} value={c.code}>{c.code}{c.name && c.name !== c.code ? ` — ${c.name}` : ""}</option>)}
+      <option value="__new">+ New company…</option>
+    </select>
   );
 }

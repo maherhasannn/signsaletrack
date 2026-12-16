@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { review, adjustTimes, managerClockOut } from "../actions";
+import { review, adjustTimes, managerClockOut, sendShiftToFinance } from "../actions";
 
 export const REJECT_REASONS = [
   "Sign-in sheet photo is unclear — retake it",
@@ -70,6 +70,39 @@ export function ManagerClockOut({ id }: { id: string }) {
       <input name="reason" required placeholder="Reason, e.g. phone died" className="input" />
       <button className="btn-secondary w-full" disabled={pending}>Clock out</button>
       {msg && <p className="text-xs">{msg}</p>}
+    </form>
+  );
+}
+
+
+/** Email the full shift record (PDF) to an outside address, e.g. Finance. */
+export function SendToFinance({ id, recent }: { id: string; recent: string[] }) {
+  const [pending, start] = useTransition();
+  const [to, setTo] = useState(recent[0] ?? "");
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setMsg(null);
+        start(async () => {
+          const r = await sendShiftToFinance(id, to, note);
+          setMsg(r.ok ? { ok: true, text: `Sent to ${to.trim()}` } : { ok: false, text: r.error ?? "Failed" });
+          if (r.ok) setNote("");
+        });
+      }}
+    >
+      <p className="text-xs text-slate-500">Emails a PDF with times, hours, approval, all photos and every GPS ping (with map). The recipient doesn&apos;t need an account.</p>
+      <input type="email" required list="finance-recent" className="input" placeholder="finance@company.com" value={to} onChange={(e) => setTo(e.target.value)} />
+      <datalist id="finance-recent">{recent.map((r) => <option key={r} value={r} />)}</datalist>
+      <textarea className="input text-sm" rows={2} placeholder="Optional note (e.g. dispute reference)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button className="btn-primary" disabled={pending || !to.trim()}>{pending ? "Sending…" : "Send to finance"}</button>
+        <a href={`/api/shifts/${id}/report`} target="_blank" rel="noreferrer" className="btn-secondary">Preview PDF</a>
+      </div>
+      {msg && <p className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</p>}
     </form>
   );
 }

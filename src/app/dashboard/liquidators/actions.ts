@@ -22,7 +22,7 @@ export async function assignLiquidator(dealStoreIds: string[], memberId: string 
   const ctx = await actionCtx(["owner"]);
   if (memberId) {
     const [m] = await db.select().from(t.members).where(and(eq(t.members.id, memberId), eq(t.members.orgId, ctx.org.id), eq(t.members.role, "liquidator")));
-    if (!m) return { ok: false, error: "Not a liquidator contact" };
+    if (!m) return { ok: false, error: "Not a consultant" };
   }
   for (const id of dealStoreIds) {
     const [ds] = await db

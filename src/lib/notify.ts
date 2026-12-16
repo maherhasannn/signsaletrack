@@ -14,14 +14,16 @@ async function log(orgId: string, channel: string, to: string, event: string, bo
   await db.insert(t.notificationLog).values({ orgId, channel, to, event, body, status, subject, error });
 }
 
-export async function sendEmail(orgId: string, to: string, subject: string, text: string, event = "generic") {
+export type EmailOpts = { attachments?: { filename: string; content: Buffer }[]; replyTo?: string };
+
+export async function sendEmail(orgId: string, to: string, subject: string, text: string, event = "generic", opts: EmailOpts = {}) {
   if (!resend) {
     console.log(`[email:skipped] to=${to} subject=${subject}\n${text}`);
     await log(orgId, "email", to, event, text, "skipped", subject, "RESEND_API_KEY not set");
     return false;
   }
   try {
-    const r = await resend.emails.send({ from: FROM, to, subject, text });
+    const r = await resend.emails.send({ from: FROM, to, subject, text, attachments: opts.attachments, replyTo: opts.replyTo });
     if (r.error) throw new Error(r.error.message);
     await log(orgId, "email", to, event, text, "sent", subject);
     return true;

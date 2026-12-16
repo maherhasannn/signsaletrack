@@ -29,7 +29,7 @@ export default async function WorkerPage({ params }: PageProps<"/w/[token]">) {
     workerName: lc.worker.name,
     language: lc.worker.language === "es" ? "es" : "en",
     dealName: lc.deal.name,
-    rulesAccepted: !!lc.link.rulesAcceptedAt,
+    rulesAccepted: !!lc.link.rulesAcceptedAt && !!lc.link.contractorAckAt,
     consentAccepted: !!lc.link.consentAt,
     rulesEn: s.shiftRulesEn,
     rulesEs: s.shiftRulesEs,
