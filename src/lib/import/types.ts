@@ -27,7 +27,7 @@ export type DraftRow = {
   banner: string;
   days: Record<string, DayCell>; // keyed by YYYY-MM-DD
   /** Set when editing a published deal: this row is an existing store in the deal. */
-  live?: { dealStoreId: string; rep: string; repMemberId: string | null };
+  live?: { dealStoreId: string; rep: string; repMemberId: string | null; liquidatorMemberId?: string | null };
 };
 
 export type Draft = {

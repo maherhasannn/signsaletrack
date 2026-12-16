@@ -28,13 +28,14 @@ export function StickyScroll({ children, className = "", bottomOffset = 0 }: { c
     return () => ro.disconnect();
   }, []);
 
+  // Mirror scroll positions; only write when they differ so no echo event is left pending.
   const onBody = () => {
     if (syncing.current === "bar") { syncing.current = null; return; }
-    if (bar.current && body.current) { syncing.current = "body"; bar.current.scrollLeft = body.current.scrollLeft; }
+    if (bar.current && body.current && bar.current.scrollLeft !== body.current.scrollLeft) { syncing.current = "body"; bar.current.scrollLeft = body.current.scrollLeft; }
   };
   const onBar = () => {
     if (syncing.current === "body") { syncing.current = null; return; }
-    if (bar.current && body.current) { syncing.current = "bar"; body.current.scrollLeft = bar.current.scrollLeft; }
+    if (bar.current && body.current && body.current.scrollLeft !== bar.current.scrollLeft) { syncing.current = "bar"; body.current.scrollLeft = bar.current.scrollLeft; }
   };
 
   return (

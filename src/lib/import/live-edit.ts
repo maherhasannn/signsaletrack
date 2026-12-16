@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { dateRange, fmtTime12, todayIn } from "../time";
 import type { DayCell, Draft, DraftRow } from "./types";
@@ -100,7 +100,7 @@ export async function draftFromDeal(dealId: string): Promise<Draft> {
       discountMessage: ds.discountMessage ?? "",
       banner: ds.banner ?? "",
       days,
-      live: { dealStoreId: ds.id, rep: ds.repRaw ?? "", repMemberId: ds.repMemberId },
+      live: { dealStoreId: ds.id, rep: ds.repRaw ?? "", repMemberId: ds.repMemberId, liquidatorMemberId: ds.liquidatorMemberId },
     };
   });
   return {
@@ -123,7 +123,9 @@ export async function liveLocks(dealId: string, dates: string[]) {
   for (const [, slots] of byDs) for (const s of slots) all.add(s.slot.date);
   const now = new Date();
   const todays = Object.fromEntries(dss.map(({ ds, store }) => [ds.id, todayIn(store.timezone, now)]));
-  return { locks: computeLocks(dss, byDs, [...all].sort(), now), todays };
+  // Dates with shifts that started or were worked: these must stay inside the deal's date range.
+  const workedDates = [...new Set([...byDs.values()].flat().filter((s) => isLocked(s, now)).map((s) => s.slot.date))].sort();
+  return { locks: computeLocks(dss, byDs, [...all].sort(), now), todays, workedDates };
 }
 
 /**
@@ -147,7 +149,7 @@ export async function applyLiveEdit(orgId: string, dealId: string, draft: Draft,
   const updateSlots: { id: string; startTime: string; endTime: string; startsAt: Date; endsAt: Date; unassign: boolean }[] = [];
   const insertSlots: (typeof t.slots.$inferInsert)[] = [];
   const deleteDs: string[] = [];
-  const keptRows: { r: DraftRow; dsId: string }[] = [];
+  const keptRows: { r: DraftRow; ds: (typeof dss)[number]["ds"] }[] = [];
   const label = (store: { brand: string; storeNumber: string; city: string; state: string }) => `${store.brand} #${store.storeNumber}, ${store.city} ${store.state}`;
   const hit = (s: SlotRow, store: Parameters<typeof label>[0], reason: Affected["reason"]) => {
     if (s.slot.workerId) affected.push({ slotId: s.slot.id, worker: wName[s.slot.workerId] ?? "Walker", store: label(store), date: s.slot.date, time: `${fmtTime12(s.slot.startTime)}–${fmtTime12(s.slot.endTime)}`, reason });
@@ -176,7 +178,7 @@ export async function applyLiveEdit(orgId: string, dealId: string, draft: Draft,
       }
       continue;
     }
-    keptRows.push({ r: row, dsId: ds.id });
+    keptRows.push({ r: row, ds });
 
     const dates = new Set([...draft.dates, ...slots.map((s) => s.slot.date)]);
     for (const date of dates) {
@@ -217,18 +219,50 @@ export async function applyLiveEdit(orgId: string, dealId: string, draft: Draft,
     inDeal.add(storeIds[r.key].id);
   }
 
+  // Re-check at write time: a walker may have checked in, a shift may have started, or a walker may
+  // have been assigned since the diff. Any such slot must not be touched — abort instead.
+  const writeNow = new Date();
+  const okIds = new Set(affected.map((a) => a.slotId));
+  const untouchable = (slotIdCol: typeof t.slots.id) =>
+    and(
+      gt(t.slots.startsAt, writeNow),
+      notExists(db.select({ x: sql`1` }).from(t.attendance).where(eq(t.attendance.slotId, slotIdCol))),
+      or(isNull(t.slots.workerId), okIds.size ? inArray(t.slots.id, [...okIds]) : sql`false`),
+    );
+  const CHANGED = "This deal changed while you were editing (a walker checked in, a shift started, or someone was assigned). Reload the editor and apply again.";
+
   await db.transaction(async (tx) => {
-    if (deleteSlotIds.length) await tx.delete(t.slots).where(inArray(t.slots.id, deleteSlotIds));
-    if (deleteDs.length) await tx.delete(t.dealStores).where(inArray(t.dealStores.id, deleteDs));
+    if (deleteSlotIds.length) {
+      const del = await tx.delete(t.slots).where(and(inArray(t.slots.id, deleteSlotIds), untouchable(t.slots.id))).returning({ id: t.slots.id });
+      if (del.length !== deleteSlotIds.length) throw new Error(CHANGED);
+    }
+    if (deleteDs.length) {
+      // Only stores whose every slot is still untouched (cascade would otherwise remove worked data).
+      const blocked = await tx
+        .select({ id: t.slots.id })
+        .from(t.slots)
+        .where(and(inArray(t.slots.dealStoreId, deleteDs), sql`not (${untouchable(t.slots.id)})`));
+      if (blocked.length) throw new Error(CHANGED);
+      await tx.delete(t.dealStores).where(inArray(t.dealStores.id, deleteDs));
+    }
     for (const u of updateSlots) {
-      await tx
+      const upd = await tx
         .update(t.slots)
         .set({ startTime: u.startTime, endTime: u.endTime, startsAt: u.startsAt, endsAt: u.endsAt, noShowAt: null, ...(u.unassign ? { workerId: null, assignedByMemberId: null } : {}) })
-        .where(eq(t.slots.id, u.id));
+        .where(and(eq(t.slots.id, u.id), untouchable(t.slots.id)))
+        .returning({ id: t.slots.id });
+      if (!upd.length) throw new Error(CHANGED);
     }
     if (insertSlots.length) await tx.insert(t.slots).values(insertSlots);
-    for (const { r, dsId } of keptRows) {
-      await tx.update(t.dealStores).set(dealStoreValues(r, lk, contactIds[r.key] ?? null)).where(eq(t.dealStores.id, dsId));
+    for (const { r, ds } of keptRows) {
+      const v = dealStoreValues(r, lk, contactIds[r.key] ?? null);
+      // Keep what's on the deal NOW for anything the editor didn't change (someone may have changed
+      // the manager or Consultant on the deal page while this edit was open).
+      if (r.live && r.rep === r.live.rep) { v.repMemberId = ds.repMemberId; v.repRaw = ds.repRaw ?? r.rep; }
+      if (r.live && r.live.liquidatorMemberId !== undefined && r.liquidatorMemberId === r.live.liquidatorMemberId && !r.createContact) v.liquidatorMemberId = ds.liquidatorMemberId;
+      // A new manager means the old manager's Team Manager no longer approves this store.
+      const approver = v.repMemberId !== ds.repMemberId ? { approverMemberId: null } : {};
+      await tx.update(t.dealStores).set({ ...v, ...approver }).where(eq(t.dealStores.id, ds.id));
     }
     for (const r of newRows) {
       const store = storeIds[r.key];

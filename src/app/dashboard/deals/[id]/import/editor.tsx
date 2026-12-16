@@ -24,6 +24,7 @@ export function DraftEditor({
   mode = "draft",
   locks = {},
   todays = {},
+  workedDates = [],
   newRowFirstDate = "",
 }: {
   dealId: string;
@@ -38,6 +39,8 @@ export function DraftEditor({
   locks?: Record<string, string[]>;
   /** Live mode: dealStoreId → that store's local today (earlier dates are locked). */
   todays?: Record<string, string>;
+  /** Live mode: dates with shifts that started or were worked (must stay in the date range). */
+  workedDates?: string[];
   /** Live mode: new stores can't get shifts before this date. */
   newRowFirstDate?: string;
 }) {
@@ -79,10 +82,10 @@ export function DraftEditor({
   const issues = useMemo(() => {
     if (!live) return baseIssues;
     const dates = new Set(draft.dates);
-    const dropped = [...new Set(Object.values(locks).flat())].filter((d) => !dates.has(d) && (!draft.startDate || d >= draft.startDate));
+    const dropped = workedDates.filter((d) => !dates.has(d));
     if (!dropped.length) return baseIssues;
     return { ...baseIssues, top: [`Dates with worked shifts can't be removed (${dropped.join(", ")})`, ...baseIssues.top], count: baseIssues.count + 1 };
-  }, [baseIssues, live, locks, draft.dates, draft.startDate]);
+  }, [baseIssues, live, workedDates, draft.dates]);
 
   // Autosave
   useEffect(() => {

@@ -37,7 +37,7 @@ export default async function ImportPage({ params }: PageProps<"/dashboard/deals
     .where(eq(t.liquidatorCompanies.orgId, ctx.org.id))
     .orderBy(t.liquidatorCompanies.code);
 
-  const lockInfo = live ? await liveLocks(deal.id, draft.dates) : { locks: {}, todays: {} };
+  const lockInfo = live ? await liveLocks(deal.id, draft.dates) : { locks: {}, todays: {}, workedDates: [] };
 
   return (
     <div>
@@ -60,6 +60,7 @@ export default async function ImportPage({ params }: PageProps<"/dashboard/deals
         mode={live ? "live" : "draft"}
         locks={lockInfo.locks}
         todays={lockInfo.todays}
+        workedDates={lockInfo.workedDates}
         newRowFirstDate={live ? newRowFirstDate() : ""}
       />
     </div>

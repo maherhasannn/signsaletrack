@@ -66,7 +66,7 @@ async function autofill(orgId: string, draft: Draft) {
         .from(t.dealStores)
         .innerJoin(t.deals, eq(t.deals.id, t.dealStores.dealId))
         .innerJoin(t.liquidatorCompanies, eq(t.liquidatorCompanies.id, t.dealStores.liquidatorCompanyId))
-        .where(and(eq(t.deals.orgId, orgId), isNotNull(t.dealStores.consultantEmail), inArray(t.dealStores.consultantEmail, emails)))
+        .where(and(eq(t.deals.orgId, orgId), isNotNull(t.dealStores.consultantEmail), inArray(sql`lower(${t.dealStores.consultantEmail})`, emails)))
     : [];
   const pastCode = Object.fromEntries(past.map((p) => [p.email!.toLowerCase(), p.code]));
 
@@ -97,8 +97,8 @@ export async function saveDraft(dealId: string, draft: Draft) {
   const { deal } = await ownDeal(dealId);
   if (deal.status !== "draft") {
     // Live edit in progress: keep the copy only. The live deal changes when the edit is applied.
-    if (!deal.draft) throw new Error("This edit was already applied or discarded. Reload the page.");
-    await db.update(t.deals).set({ draft }).where(eq(t.deals.id, dealId));
+    const r = await db.update(t.deals).set({ draft }).where(and(eq(t.deals.id, dealId), isNotNull(t.deals.draft))).returning({ id: t.deals.id });
+    if (!r.length) throw new Error("This edit was already applied or discarded. Reload the page.");
     return { ok: true };
   }
   await db
@@ -169,8 +169,8 @@ export async function applyLiveEditAction(dealId: string, draft: Draft, confirmI
   try {
     const { ctx, deal } = await ownDeal(dealId);
     if (deal.status === "draft") return { ok: false, error: "This deal isn't published yet" };
-    if (!deal.draft) return { ok: false, error: "This edit was already applied or discarded. Reload the page." };
-    await db.update(t.deals).set({ draft }).where(eq(t.deals.id, dealId));
+    const saved = await db.update(t.deals).set({ draft }).where(and(eq(t.deals.id, dealId), isNotNull(t.deals.draft))).returning({ id: t.deals.id });
+    if (!saved.length) return { ok: false, error: "This edit was already applied or discarded. Reload the page." };
     const r = await applyLiveEdit(ctx.org.id, dealId, draft, ctx.member.id, confirmIds);
     if (!r.applied) return { ok: false, affected: r.affected };
   } catch (e) {

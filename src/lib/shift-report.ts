@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { db, t } from "@/db";
 import { slotScope } from "./scope";
@@ -47,11 +47,12 @@ export async function buildShiftReport(ctx: Ctx, attendanceId: string): Promise<
   const photos = await db.select().from(t.photos).where(eq(t.photos.attendanceId, attendanceId)).orderBy(asc(t.photos.attempt), asc(t.photos.capturedAt));
   const pings = await db.select().from(t.pings).where(eq(t.pings.attendanceId, attendanceId)).orderBy(asc(t.pings.at));
   const history = await db.select().from(t.auditLog).where(and(eq(t.auditLog.entityType, "attendance"), eq(t.auditLog.entityId, attendanceId))).orderBy(asc(t.auditLog.createdAt));
+  // Acceptance stamps can live on any of the walker's links for this deal (links get reissued):
+  // use the most recent of each.
   const [link] = await db
-    .select({ rulesAcceptedAt: t.workerLinks.rulesAcceptedAt, contractorAckAt: t.workerLinks.contractorAckAt })
+    .select({ rulesAcceptedAt: sql<Date | null>`max(${t.workerLinks.rulesAcceptedAt})`, contractorAckAt: sql<Date | null>`max(${t.workerLinks.contractorAckAt})` })
     .from(t.workerLinks)
-    .where(and(eq(t.workerLinks.workerId, worker.id), eq(t.workerLinks.dealId, deal.id)))
-    .orderBy(asc(t.workerLinks.createdAt));
+    .where(and(eq(t.workerLinks.workerId, worker.id), eq(t.workerLinks.dealId, deal.id)));
   const memberIds = [...new Set([...history.map((h) => h.actorMemberId), att.reviewedByMemberId, att.adjustedByMemberId, ds.liquidatorMemberId].filter((x): x is string => !!x))];
   const ms = memberIds.length ? await db.select({ id: t.members.id, name: t.members.name, phone: t.members.phone }).from(t.members).where(inArray(t.members.id, memberIds)) : [];
   const mById = Object.fromEntries(ms.map((m) => [m.id, m]));
@@ -177,10 +178,11 @@ const tzShort = (tz: string) => tz.replace("America/", "").replace(/_/g, " ");
 /** Standard PDF fonts only cover WinAnsi; swap/strip anything else so drawing never throws. */
 function clean(s: string) {
   return s
+    .replace(/[\t\r]/g, " ")
     .replace(/→/g, "->")
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
-    .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF—–•…€]/g, "?");
+    .replace(/[^\x0A\x20-\x7E\xA0-\xFF—–•…€]/g, "?");
 }
 
 async function loadImage(doc: PDFDocument, blobPath: string): Promise<PDFImage | null> {

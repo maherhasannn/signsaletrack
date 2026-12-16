@@ -1,7 +1,7 @@
 "use server";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { actionCtx, audit } from "@/lib/session";
 import { slotScope } from "@/lib/scope";
@@ -117,6 +117,12 @@ export async function sendShiftToFinance(attendanceId: string, toRaw: string, no
     const row = await loadShiftForReport(ctx, attendanceId);
     if (!row) return { ok: false, error: "Not found or not in your scope" };
     if (!isCompleted(row.att)) return { ok: false, error: "Only completed (clocked-out) shifts can be sent" };
+    // Throttle: at most 20 finance emails per manager per hour.
+    const [{ n }] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(t.auditLog)
+      .where(and(eq(t.auditLog.actorMemberId, ctx.member.id), eq(t.auditLog.action, "attendance.sent_to_finance"), gt(t.auditLog.createdAt, new Date(Date.now() - 3_600_000))));
+    if (n >= 20) return { ok: false, error: "You've sent 20 shift records in the last hour. Please try again later." };
     const report = await buildShiftReport(ctx, attendanceId);
     if (!report) return { ok: false, error: "Not found" };
     const msg = (note?.trim() ? `${note.trim().slice(0, 2000)}\n\n` : "") +
@@ -128,10 +134,20 @@ export async function sendShiftToFinance(attendanceId: string, toRaw: string, no
       replyTo: ctx.member.email,
     });
     if (!sent) return { ok: false, error: "Email could not be sent (check the email settings)" };
-    // Remember recent recipients (most recent first, max 8). Re-read settings to avoid clobbering.
-    const [org] = await db.select({ settings: t.orgs.settings }).from(t.orgs).where(eq(t.orgs.id, ctx.org.id));
-    const recent = [to, ...(org.settings.financeRecipients ?? []).filter((e) => e !== to)].slice(0, 8);
-    await db.update(t.orgs).set({ settings: { ...org.settings, financeRecipients: recent } }).where(eq(t.orgs.id, ctx.org.id));
+    // Remember recent recipients (most recent first, max 8). Only this key is written, atomically,
+    // so a concurrent Settings save can't be overwritten.
+    await db.execute(sql`
+      update orgs set settings = jsonb_set(settings, '{financeRecipients}', (
+        select coalesce(jsonb_agg(e), '[]'::jsonb) from (
+          select e from (
+            select ${to}::text as e, 0 as ord
+            union all
+            select value, ord from jsonb_array_elements_text(coalesce(settings->'financeRecipients', '[]'::jsonb)) with ordinality as x(value, ord)
+            where value <> ${to}
+          ) u order by ord limit 8
+        ) l
+      ))
+      where id = ${ctx.org.id}`);
     await audit(ctx, ctx.org.id, "attendance.sent_to_finance", "attendance", attendanceId, { to });
     revalidatePath(`/dashboard/shifts/${attendanceId}`);
     return { ok: true };

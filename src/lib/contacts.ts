@@ -35,7 +35,7 @@ export async function reportsToBatch(items: { key: string; ds: DsLike; workerId:
   const out: Record<string, ContactInfo | null> = {};
   for (const i of items) {
     const m = byId[memberIdOf(i) ?? ""];
-    out[i.key] = m ? { name: m.name, phone: m.phone ? formatPhone(m.phone) : null, role: m.role === "assistant" ? "Team manager" : "Regional manager" } : null;
+    out[i.key] = m ? { name: m.name, phone: m.phone ? formatPhone(m.phone) : null, role: m.role === "assistant" ? "Team manager" : m.role === "owner" ? "Owner" : "Regional manager" } : null;
   }
   return out;
 }

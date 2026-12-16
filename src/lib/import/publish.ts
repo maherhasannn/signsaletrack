@@ -76,9 +76,13 @@ export async function resolveStores(orgId: string, rows: DraftRow[]) {
 /** Consultant logins per row: the one picked, or one created from the sheet's consultant info. */
 export async function resolveContacts(orgId: string, rows: DraftRow[], lk: Lookups, actorMemberId: string) {
   const contactIds: Record<string, string> = {};
+  const valid = new Set(
+    (await db.select({ id: t.members.id }).from(t.members).where(and(eq(t.members.orgId, orgId), eq(t.members.role, "liquidator")))).map((m) => m.id),
+  );
   for (const r of rows) {
     if (r.liquidatorMemberId) {
-      contactIds[r.key] = r.liquidatorMemberId;
+      // Only a Consultant login of this org can be attached.
+      if (valid.has(r.liquidatorMemberId)) contactIds[r.key] = r.liquidatorMemberId;
       continue;
     }
     if (r.createContact && r.consultantEmail) {
