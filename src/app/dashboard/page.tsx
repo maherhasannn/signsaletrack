@@ -3,7 +3,8 @@ import { and, asc, eq, inArray, desc, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireCtx } from "@/lib/session";
 import { slotScope } from "@/lib/scope";
-import { Empty, PageHeader, Stat } from "@/components/ui";
+import { ContactLine, Empty, PageHeader, Stat } from "@/components/ui";
+import { consultantFor, reportsToBatch } from "@/lib/contacts";
 import { slotStatus, STATUS_META, attHours, type SlotStatus } from "@/lib/status";
 import { fmtLocal, fmtTime12, todayIn, fmtHours } from "@/lib/time";
 import { ShiftMap, type MapPoint } from "@/components/shift-map";
@@ -47,7 +48,17 @@ export default async function LivePage({ searchParams }: PageProps<"/dashboard">
   const repIds = [...new Set(today.map((r) => r.ds.repMemberId).filter(Boolean))] as string[];
   const reps = repIds.length && !isLiq ? await db.select({ id: t.members.id, name: t.members.name }).from(t.members).where(inArray(t.members.id, repIds)) : [];
 
-  // Live map: latest location of everyone currently on post.
+  // Consultants: % of the selected day's shifts that have a walker assigned (not the whole deal).
+  const dayFilled = scoped.filter((r) => r.slot.workerId).length;
+  const dayPct = scoped.length ? Math.round((100 * dayFilled) / scoped.length) : null;
+
+  // Who each walker reports to (shown to consultants) and each store's consultant (shown to managers).
+  const reportsTo = isLiq ? await reportsToBatch(filtered.map((r) => ({ key: r.slot.id, ds: r.ds, workerId: r.slot.workerId }))) : {};
+  const liqIds = [...new Set(scoped.map((r) => r.ds.liquidatorMemberId).filter((x): x is string => !!x))];
+  const liqMembers = !isLiq && liqIds.length ? await db.select({ id: t.members.id, name: t.members.name, phone: t.members.phone }).from(t.members).where(inArray(t.members.id, liqIds)) : [];
+  const liqById = Object.fromEntries(liqMembers.map((m) => [m.id, m]));
+
+  // Live map: latest location of everyone currently on site.
   const activeIds = visible.filter((r) => r.att && !r.att.clockOutAt && r.att.status !== "rejected").map((r) => r.att!.id);
   const lastPings = activeIds.length
     ? await db
@@ -81,7 +92,8 @@ export default async function LivePage({ searchParams }: PageProps<"/dashboard">
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {!isLiq && <Stat label="Scheduled" value={visible.length} />}
-        <Stat label="On post" value={count(["on_post"])} tone="text-emerald-700" />
+        {isLiq && <Stat label={refDay ? "Shifts filled (day)" : "Shifts filled today"} value={dayPct === null ? "—" : `${dayPct}%`} tone="text-brand-700" />}
+        <Stat label="On site" value={count(["on_post"])} tone="text-emerald-700" />
         {!isLiq && <Stat label="Pending approval" value={count(["pending"])} tone="text-amber-600" />}
         {!isLiq && <Stat label="Late / no-show" value={count(["late", "no_show"])} tone="text-red-600" />}
         <Stat label="Clocked out" value={count(["done"])} tone="text-violet-700" />
@@ -120,9 +132,9 @@ export default async function LivePage({ searchParams }: PageProps<"/dashboard">
             <tbody>
               {filtered.map((r) => (
                 <tr key={r.slot.id} className="hover:bg-slate-50">
-                  <td><div className="font-medium">#{r.store.storeNumber} {r.store.city}, {r.store.state}</div><div className="text-xs text-slate-500">{r.deal.name}</div></td>
+                  <td><div className="font-medium">#{r.store.storeNumber} {r.store.city}, {r.store.state}</div><div className="text-xs text-slate-500">{r.deal.name}</div>{!isLiq && <ContactLine label="Consultant" c={consultantFor(r.ds, liqById)} />}</td>
                   <td className="whitespace-nowrap text-sm">{fmtTime12(r.slot.startTime)}–{fmtTime12(r.slot.endTime)}</td>
-                  <td>{r.att ? <Link href={`/dashboard/shifts/${r.att.id}`} className="text-brand-700 hover:underline">{r.worker?.name}</Link> : r.worker?.name ?? <Link href={`/dashboard/deals/${r.deal.id}`} className="text-slate-400 hover:underline">Unfilled →</Link>}</td>
+                  <td>{r.att ? <Link href={`/dashboard/shifts/${r.att.id}`} className="text-brand-700 hover:underline">{r.worker?.name}</Link> : r.worker?.name ?? <Link href={`/dashboard/deals/${r.deal.id}`} className="text-slate-400 hover:underline">Unfilled →</Link>}{isLiq && reportsTo[r.slot.id] && <ContactLine label={reportsTo[r.slot.id]!.role} c={reportsTo[r.slot.id]} />}</td>
                   <td><span className={`rounded border px-2 py-0.5 text-xs ${STATUS_META[r.st].cell}`}>{STATUS_META[r.st].label}</span>{r.att?.flags.length && !isLiq ? <span className="ml-1 text-red-600" title={r.att.flags.join(", ")}>⚑</span> : null}</td>
                   <td className="text-sm">{r.att ? fmtLocal(r.att.adjustedInAt ?? r.att.clockInAt, r.store.timezone) : "—"}</td>
                   <td className="text-sm">{r.att?.clockOutAt || r.att?.adjustedOutAt ? fmtLocal(r.att.adjustedOutAt ?? r.att.clockOutAt, r.store.timezone) : "—"}</td>

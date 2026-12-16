@@ -6,7 +6,7 @@ import { Badge, PageHeader } from "@/components/ui";
 import { InviteForm, MemberActions } from "../team/client";
 import { addCompany } from "./actions";
 
-export const metadata = { title: "Liquidators" };
+export const metadata = { title: "Consultants" };
 
 export default async function LiquidatorsPage() {
   const ctx = await requireCtx(["owner"]);
@@ -37,10 +37,10 @@ export default async function LiquidatorsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Liquidators" subtitle="View-only contacts. Each contact sees only the stores assigned to them (assign per store on each deal's page), for the last 14 days." />
+      <PageHeader title="Consultants" subtitle="View-only contacts. Each contact sees only the stores assigned to them (assign per store on each deal's page), for the last 14 days." />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          {contacts.length === 0 && <div className="card p-6 text-sm text-slate-500">No liquidator contacts yet. Invite one, or create them from the consultant columns when you import a deal.</div>}
+          {contacts.length === 0 && <div className="card p-6 text-sm text-slate-500">No consultants yet. Invite one, or create them from the consultant columns when you import a deal.</div>}
           {contacts.map(({ m, stores }) => (
             <div key={m.id} className="card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -75,7 +75,7 @@ export default async function LiquidatorsPage() {
             </form>
           </div>
           <div className="card p-4">
-            <h2 className="mb-3 font-semibold">Invite liquidator contact</h2>
+            <h2 className="mb-3 font-semibold">Invite consultant</h2>
             <LiquidatorInvite companies={companies.map((c) => ({ id: c.id, name: `${c.code} — ${c.name}` }))} />
           </div>
         </div>

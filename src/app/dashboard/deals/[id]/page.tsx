@@ -4,11 +4,13 @@ import { and, eq, inArray, isNull, asc } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireCtx } from "@/lib/session";
 import { slotScope } from "@/lib/scope";
-import { Badge, Empty, PageHeader } from "@/components/ui";
+import { Badge, ContactLine, Empty, PageHeader } from "@/components/ui";
+import { consultantFor, reportsToBatch } from "@/lib/contacts";
 import { slotStatus, STATUS_META, attHours } from "@/lib/status";
-import { fmtTime12, weekdayShort, dateRange, fmtHours } from "@/lib/time";
+import { fmtTime12, weekdayShort, dateRange, fmtHours, todayIn } from "@/lib/time";
 import { formatPhone } from "@/lib/phone";
-import { SlotCell, SendLinksButton, WorkerLinkRow, StoreControls } from "./client";
+import { SlotCell, SendLinksButton, WorkerLinkRow, StoreControls, EditDealButton, DeleteDealButton } from "./client";
+import { StickyScroll } from "@/components/sticky-scroll";
 import { LiquidatorSelect } from "./liquidator-select";
 
 export const metadata = { title: "Deal" };
@@ -44,7 +46,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
     : [];
   const linkBy = Object.fromEntries(links.map((l) => [l.workerId, l]));
 
-  const members = await db.select({ id: t.members.id, name: t.members.name, role: t.members.role, parent: t.members.parentMemberId }).from(t.members).where(and(eq(t.members.orgId, ctx.org.id), eq(t.members.hidden, false)));
+  const members = await db.select({ id: t.members.id, name: t.members.name, phone: t.members.phone, role: t.members.role, parent: t.members.parentMemberId }).from(t.members).where(and(eq(t.members.orgId, ctx.org.id), eq(t.members.hidden, false)));
   const mById = Object.fromEntries(members.map((m) => [m.id, m]));
   const liqContacts = role === "owner" ? members.filter((m) => m.role === "liquidator") : [];
 
@@ -65,22 +67,40 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
 
   const total = rows.length;
   const filled = rows.filter((r) => r.slot.workerId).length;
+  // Consultants see the fill rate for today's shifts only (each store's local date), not the whole deal.
+  const todays = rows.filter((r) => r.slot.date === todayIn(r.store.timezone, now));
+  const todayFilled = todays.filter((r) => r.slot.workerId).length;
+  const fillLabel = isLiq
+    ? todays.length ? `${todayFilled}/${todays.length} of today's shifts filled (${Math.round((100 * todayFilled) / todays.length)}%)` : "No shifts today"
+    : `${filled}/${total} shifts filled`;
+  const reportsTo = isLiq
+    ? await reportsToBatch(rows.filter((r) => r.att?.status === "approved").map((r) => ({ key: r.slot.id, ds: r.ds, workerId: r.slot.workerId })))
+    : {};
   const unsent = workerIds.filter((w) => !linkBy[w] && wById[w]?.email).length;
 
   return (
     <div className="space-y-6">
+      <Link href="/dashboard/deals" className="-mb-3 inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-brand-700">← All deals</Link>
       <PageHeader
         title={deal.name}
-        subtitle={<>{deal.startDate} → {deal.endDate} · {groups.size} stores · {filled}/{total} shifts filled {deal.status === "archived" && <Badge>Archived</Badge>}</>}
+        subtitle={<>{deal.startDate} → {deal.endDate} · {groups.size} stores · {fillLabel} {deal.status === "archived" && <Badge>Archived</Badge>}</>}
         actions={
           !isLiq && (
             <>
+              {role === "owner" && deal.status === "published" && <EditDealButton dealId={deal.id} inProgress={!!deal.draft} />}
               <SendLinksButton dealId={deal.id} unsent={unsent} />
               <Link href={`/dashboard/export?deal=${deal.id}`} className="btn-secondary">Export hours</Link>
+              {role === "owner" && <DeleteDealButton dealId={deal.id} />}
             </>
           )
         }
       />
+
+      {role === "owner" && !!deal.draft && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          You have unapplied edits to this deal. <Link href={`/dashboard/deals/${deal.id}/import`} className="font-semibold underline">Continue editing</Link> to apply or discard them.
+        </div>
+      )}
 
       {role === "owner" && reps.length > 1 && (
         <div className="flex flex-wrap gap-2 text-sm">
@@ -100,7 +120,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
       {list.length === 0 ? (
         <Empty>No stores in your scope for this deal.</Empty>
       ) : (
-        <div className="card overflow-x-auto">
+        <StickyScroll className="card">
           <table className="table min-w-max">
             <thead>
               <tr>
@@ -120,7 +140,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
                       {!isLiq && (
                         <div className="mt-1 space-y-1 text-xs text-slate-600">
                           <div>REP: <b>{g.ds.repMemberId ? mById[g.ds.repMemberId]?.name : g.ds.repRaw}</b>{g.ds.discountMessage ? ` · ${g.ds.discountMessage}` : ""}</div>
-                          {g.ds.consultantName && <div>Liquidator: {g.ds.consultantName}{g.ds.consultantPhone ? ` · ${g.ds.consultantPhone}` : ""}</div>}
+                          <ContactLine label="Consultant" c={consultantFor(g.ds, mById)} />
                           {(role === "owner" || role === "regional") && (
                             <StoreControls
                               dealStoreId={g.ds.id}
@@ -151,7 +171,12 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
                                 const visible = c.att?.status === "approved";
                                 return (
                                   <div key={c.slot.id} className={`rounded border px-2 py-1 text-xs ${visible ? STATUS_META[st].cell : STATUS_META.open.cell}`}>
-                                    {visible ? <Link href={`/dashboard/shifts/${c.att!.id}`} className="hover:underline">{w?.name} · {STATUS_META[st].label}</Link> : "—"}
+                                    {visible ? (
+                                      <>
+                                        <Link href={`/dashboard/shifts/${c.att!.id}`} className="hover:underline">{w?.name} · {STATUS_META[st].label}</Link>
+                                        {reportsTo[c.slot.id] && <ContactLine label={reportsTo[c.slot.id]!.role} c={reportsTo[c.slot.id]} />}
+                                      </>
+                                    ) : "—"}
                                   </div>
                                 );
                               }
@@ -178,7 +203,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
               })}
             </tbody>
           </table>
-        </div>
+        </StickyScroll>
       )}
 
       {!isLiq && workers.length > 0 && (

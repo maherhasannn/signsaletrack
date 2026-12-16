@@ -80,6 +80,8 @@ export type OrgSettings = {
   canadaConsentEn: string;
   canadaConsentEs: string;
   smsEnabled: boolean;
+  /** Recently used "Send to finance" addresses (most recent first). */
+  financeRecipients?: string[];
 };
 
 export const orgStatus = pgEnum("org_status", ["active", "suspended"]);
@@ -230,7 +232,7 @@ export const dealStores = pgTable(
       .notNull()
       .references(() => stores.id),
     liquidatorCompanyId: uuid("liquidator_company_id").references(() => liquidatorCompanies.id),
-    /** Liquidator contact (view-only) who may see this store. */
+    /** Consultant (view-only) who may see this store. */
     liquidatorMemberId: uuid("liquidator_member_id").references(() => members.id, {
       onDelete: "set null",
     }),
@@ -348,6 +350,8 @@ export const workerLinks = pgTable(
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
     sendCount: integer("send_count").notNull().default(0),
     rulesAcceptedAt: timestamp("rules_accepted_at", { withTimezone: true }),
+    /** Walker ticked the locked private-contractor acknowledgment. */
+    contractorAckAt: timestamp("contractor_ack_at", { withTimezone: true }),
     consentAt: timestamp("consent_at", { withTimezone: true }),
   },
   (t) => [index("worker_links_worker_deal").on(t.workerId, t.dealId)],

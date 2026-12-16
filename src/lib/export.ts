@@ -89,8 +89,8 @@ export async function buildWorkbook(ctx: Ctx, f: ExportFilter) {
     { header: "Location", key: "location", width: 18 },
     { header: "City", key: "city", width: 18 },
     { header: "State", key: "state", width: 7 },
-    { header: "Liquidator", key: "company", width: 11 },
-    { header: "Liquidator contact", key: "contact", width: 20 },
+    { header: "Company", key: "company", width: 11 },
+    { header: "Consultant", key: "contact", width: 20 },
     { header: "Manager", key: "manager", width: 18 },
     { header: "Walkers scheduled", key: "walkers", width: 10 },
     { header: "Walkers checked in", key: "workers", width: 10 },
@@ -135,7 +135,7 @@ export async function buildWorkbook(ctx: Ctx, f: ExportFilter) {
     head(s);
   };
   summary("By manager", (d) => d.manager, "Manager");
-  summary("By liquidator", (d) => [d.company, d.contact].filter(Boolean).join(" — "), "Liquidator");
+  summary("By consultant", (d) => [d.company, d.contact].filter(Boolean).join(" — "), "Consultant");
 
   const info = wb.addWorksheet("About");
   info.addRows([

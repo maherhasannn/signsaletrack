@@ -33,7 +33,7 @@ export function GroupSettings({ orgId, groupId, name, phone, status, prefs, even
         >
           {approver === "__mixed" && <option value="__mixed">Mixed (set per worker)</option>}
           <option value="">The regional manager</option>
-          {assistants.map((a) => <option key={a.id} value={a.id}>{a.name} (assistant)</option>)}
+          {assistants.map((a) => <option key={a.id} value={a.id}>{a.name} (team manager)</option>)}
         </select>
         <p className="text-[11px] text-slate-500">Store-level delegations set on a deal still take priority.</p>
       </div>
@@ -42,7 +42,7 @@ export function GroupSettings({ orgId, groupId, name, phone, status, prefs, even
         {status === "disabled" ? (
           <button className="btn-success w-full" disabled={pending} onClick={() => start(async () => { await setGroupEnabled(orgId, groupId, true); })}>Enable group</button>
         ) : (
-          <button className="btn-ghost w-full text-red-700" disabled={pending} onClick={() => start(async () => { if (window.confirm("Disable this group? The regional manager and assistants lose access. Workers stay in the group.")) await setGroupEnabled(orgId, groupId, false); })}>Disable group…</button>
+          <button className="btn-ghost w-full text-red-700" disabled={pending} onClick={() => start(async () => { if (window.confirm("Disable this group? The regional manager and team managers lose access. Workers stay in the group.")) await setGroupEnabled(orgId, groupId, false); })}>Disable group…</button>
         )}
       </div>
     </div>

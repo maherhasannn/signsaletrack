@@ -31,7 +31,7 @@ export const STATUS_META: Record<SlotStatus, { label: string; color: string; cel
   no_show: { label: "No-show", color: "red", cell: "border-red-300 bg-red-50 text-red-900" },
   pending: { label: "Pending approval", color: "yellow", cell: "border-amber-300 bg-amber-100 text-amber-900" },
   rejected: { label: "Rejected", color: "red", cell: "border-red-300 bg-red-100 text-red-900" },
-  on_post: { label: "On post", color: "green", cell: "border-emerald-300 bg-emerald-50 text-emerald-900" },
+  on_post: { label: "On site", color: "green", cell: "border-emerald-300 bg-emerald-50 text-emerald-900" },
   done: { label: "Clocked out", color: "purple", cell: "border-violet-200 bg-violet-50 text-violet-900" },
 };
 

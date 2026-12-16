@@ -28,7 +28,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/w/[token
   const now = new Date();
   if (row.slot.date !== todayIn(row.store.timezone, now)) return err("You can only check in on the day of your shift.");
   if (now.getTime() > row.slot.endsAt.getTime()) return err("This shift has already ended.");
-  if (!lc.link.rulesAcceptedAt) return err("Please read and accept the rules first.");
+  if (!lc.link.rulesAcceptedAt || !lc.link.contractorAckAt) return err("Please read and accept the rules first.");
   if (row.store.country === "CA" && !lc.link.consentAt) return err("Please accept the privacy notice first.");
 
   const [existing] = await db.select().from(t.attendance).where(eq(t.attendance.slotId, slotId));

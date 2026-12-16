@@ -17,7 +17,7 @@ export default async function SettingsPage() {
       <section className="card p-6">
         <h2 className="mb-1 font-semibold">My alerts</h2>
         <p className="mb-4 text-sm text-slate-500">
-          {isLiq ? "Get notified when a walker at your stores is approved on post and when they clock out." : "Choose how you're notified about the stores and workers you manage."}
+          {isLiq ? "Get notified when a walker at your stores is approved on-site and when they clock out." : "Choose how you're notified about the stores and workers you manage."}
         </p>
         <AlertsForm events={events.map((e) => ({ key: e, label: EVENT_LABELS[e] }))} prefs={ctx.member.notifyPrefs} phone={ctx.member.phone ?? ""} />
       </section>

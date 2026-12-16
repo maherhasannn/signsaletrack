@@ -11,8 +11,8 @@ export function LiquidatorSelect({ dealStoreId, value, contacts }: { dealStoreId
       disabled={pending}
       onChange={(e) => start(async () => { await assignLiquidator([dealStoreId], e.target.value || null); })}
     >
-      <option value="">Liquidator view: nobody</option>
-      {contacts.map((c) => <option key={c.id} value={c.id}>Liquidator view: {c.name}</option>)}
+      <option value="">Consultant view: nobody</option>
+      {contacts.map((c) => <option key={c.id} value={c.id}>Consultant view: {c.name}</option>)}
     </select>
   );
 }

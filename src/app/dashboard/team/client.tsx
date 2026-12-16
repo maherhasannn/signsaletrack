@@ -15,8 +15,8 @@ export function InviteForm({ isOwner, regionals, companies, defaultRole }: { isO
           <label className="label">Role</label>
           <select name="role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="regional">Regional manager</option>
-            <option value="assistant">Assistant manager</option>
-            <option value="liquidator">Liquidator contact (view-only)</option>
+            <option value="assistant">Team manager</option>
+            <option value="liquidator">Consultant (view-only)</option>
             <option value="owner">Owner (full access)</option>
           </select>
         </div>

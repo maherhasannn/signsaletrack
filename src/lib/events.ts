@@ -71,7 +71,7 @@ export async function onReviewed(attendanceId: string, approved: boolean) {
   if (!r) return;
   const tz = r.store.timezone;
   if (approved) {
-    await fanout(r, "checkin_approved", `Checked in: ${r.worker.name}`, `${r.worker.name} is on post at ${storeLine(r)} since ${fmtLocal(r.att.adjustedInAt ?? r.att.clockInAt, tz)}.\n${appUrl(`/dashboard/shifts/${attendanceId}`)}`, true);
+    await fanout(r, "checkin_approved", `Checked in: ${r.worker.name}`, `${r.worker.name} is on-site at ${storeLine(r)} since ${fmtLocal(r.att.adjustedInAt ?? r.att.clockInAt, tz)}.\n${appUrl(`/dashboard/shifts/${attendanceId}`)}`, true);
   } else {
     await fanout(r, "checkin_rejected", `Check-in rejected: ${r.worker.name}`, `${r.worker.name} — ${storeLine(r)}\nReason: ${r.att.rejectReason ?? "—"}\nResend their link from the deal page when ready.`, false);
   }
@@ -82,7 +82,7 @@ export async function onClockOut(attendanceId: string) {
   if (!r) return;
   const tz = r.store.timezone;
   const hrs = ((new Date(r.att.clockOutAt!).getTime() - new Date(r.att.clockInAt).getTime()) / 3_600_000).toFixed(2);
-  await fanout(r, "clock_out", `Clocked out: ${r.worker.name}`, `${r.worker.name} clocked out at ${fmtLocal(r.att.clockOutAt, tz)} — ${storeLine(r)}. ${hrs} hrs.`, r.att.status === "approved");
+  await fanout(r, "clock_out", `Clocked out: ${r.worker.name}`, `${r.worker.name} clocked out at ${fmtLocal(r.att.clockOutAt, tz)} — ${storeLine(r)}. ${hrs} hrs.\nSign-out photo & details: ${appUrl(`/dashboard/shifts/${attendanceId}`)}`, r.att.status === "approved");
 }
 
 export async function onNoShow(slotId: string) {

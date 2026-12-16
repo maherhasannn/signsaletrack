@@ -91,6 +91,7 @@ export async function issueWorkerLink(orgId: string, workerId: string, dealId: s
       lastSentAt: carry?.lastSentAt ?? null,
       sendCount: carry?.sendCount ?? 0,
       rulesAcceptedAt: carry?.rulesAcceptedAt ?? null,
+      contractorAckAt: carry?.contractorAckAt ?? null,
       consentAt: carry?.consentAt ?? null,
     })
     .returning({ id: t.workerLinks.id });

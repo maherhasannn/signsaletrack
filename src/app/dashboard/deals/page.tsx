@@ -11,15 +11,20 @@ export const metadata = { title: "Deals" };
 export default async function DealsPage() {
   const ctx = await requireCtx();
   const isOwner = ctx.member.role === "owner";
+  const isLiq = ctx.member.role === "liquidator";
   const stats = await db
     .select({
       dealId: t.deals.id,
       stores: sql<number>`count(distinct ${t.dealStores.id})::int`,
       slots: sql<number>`count(${t.slots.id})::int`,
       filled: sql<number>`count(${t.slots.workerId})::int`,
+      // Today's shifts in each store's local time zone (Consultants see only these).
+      todaySlots: sql<number>`count(${t.slots.id}) filter (where ${t.slots.date} = (now() at time zone ${t.stores.timezone})::date)::int`,
+      todayFilled: sql<number>`count(${t.slots.workerId}) filter (where ${t.slots.date} = (now() at time zone ${t.stores.timezone})::date)::int`,
     })
     .from(t.slots)
     .innerJoin(t.dealStores, eq(t.dealStores.id, t.slots.dealStoreId))
+    .innerJoin(t.stores, eq(t.stores.id, t.dealStores.storeId))
     .innerJoin(t.deals, eq(t.deals.id, t.dealStores.dealId))
     .where(slotScope(ctx))
     .groupBy(t.deals.id);
@@ -43,7 +48,7 @@ export default async function DealsPage() {
       ) : (
         <div className="card overflow-hidden">
           <table className="table">
-            <thead><tr><th>Deal</th><th>Dates</th><th>Status</th><th>Stores</th><th>Shifts filled</th></tr></thead>
+            <thead><tr><th>Deal</th><th>Dates</th><th>Status</th><th>Stores</th><th>{isLiq ? "Today's shifts filled" : "Shifts filled"}</th></tr></thead>
             <tbody>
               {deals.map((d) => {
                 const s = sById[d.id];
@@ -55,7 +60,7 @@ export default async function DealsPage() {
                     <td className="text-sm">{d.startDate ?? "?"} → {d.endDate ?? "?"}</td>
                     <td>{d.status === "draft" ? <Badge color="yellow">Draft</Badge> : d.status === "archived" ? <Badge>Archived</Badge> : live ? <Badge color="green">Live</Badge> : <Badge color="blue">Published</Badge>}</td>
                     <td>{s?.stores ?? (d.status === "draft" ? "—" : 0)}</td>
-                    <td>{s ? <>{s.filled}/{s.slots} <span className="text-xs text-slate-500">({s.slots ? Math.round((100 * s.filled) / s.slots) : 0}%)</span></> : "—"}</td>
+                    <td>{isLiq ? (s && s.todaySlots ? <>{s.todayFilled}/{s.todaySlots} <span className="text-xs text-slate-500">({Math.round((100 * s.todayFilled) / s.todaySlots)}%)</span></> : <span className="text-xs text-slate-400">No shifts today</span>) : s ? <>{s.filled}/{s.slots} <span className="text-xs text-slate-500">({s.slots ? Math.round((100 * s.filled) / s.slots) : 0}%)</span></> : "—"}</td>
                   </tr>
                 );
               })}

@@ -82,7 +82,7 @@ export async function setWorkerDelegate(workerId: string, managerId: string, del
     await scopedWorker(ctx, workerId);
     if (delegateId) {
       const [a] = await db.select().from(t.members).where(and(eq(t.members.id, delegateId), eq(t.members.role, "assistant"), eq(t.members.parentMemberId, managerId)));
-      if (!a) throw new Error("Pick one of this manager's assistants");
+      if (!a) throw new Error("Pick one of this manager's team managers");
     }
     await db
       .update(t.workerManagers)

@@ -57,11 +57,11 @@ export default async function OrgPage({ params }: PageProps<"/admin/orgs/[id]">)
                   </div>
                   <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                     <div><div className="text-lg font-semibold">{g.workers}</div><div className="text-[11px] text-slate-500">workers</div></div>
-                    <div><div className="text-lg font-semibold text-emerald-700">{g.on_post}</div><div className="text-[11px] text-slate-500">on post</div></div>
+                    <div><div className="text-lg font-semibold text-emerald-700">{g.on_post}</div><div className="text-[11px] text-slate-500">on site</div></div>
                     <div><div className="text-lg font-semibold">{fmtHours(g.hours7)}</div><div className="text-[11px] text-slate-500">hrs 7d</div></div>
                     <div><div className={`text-lg font-semibold ${rate != null && rate >= 15 ? "text-red-600" : ""}`}>{rate == null ? "—" : `${rate}%`}</div><div className="text-[11px] text-slate-500">no-show 30d</div></div>
                   </div>
-                  <div className="mt-2 text-xs text-slate-500">{g.assistants?.length ? `Assistants: ${g.assistants.map((a) => a.name).join(", ")}` : "No assistants"}</div>
+                  <div className="mt-2 text-xs text-slate-500">{g.assistants?.length ? `Team managers: ${g.assistants.map((a) => a.name).join(", ")}` : "No team managers"}</div>
                 </Link>
               );
             })}
@@ -73,7 +73,7 @@ export default async function OrgPage({ params }: PageProps<"/admin/orgs/[id]">)
           </div>
           {!groups.length && <p className="text-sm text-slate-500">No groups yet. Invite a regional manager to create the first group.</p>}
 
-          <h2 className="pt-4 font-semibold">Owners &amp; liquidator contacts</h2>
+          <h2 className="pt-4 font-semibold">Owners &amp; consultants</h2>
           <div className="card overflow-hidden">
             <table className="table">
               <tbody>

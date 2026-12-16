@@ -16,14 +16,14 @@ export default async function AdminHome() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat label="Organizations" value={orgs.length} />
         <Stat label="Active workers" value={sum("workers")} />
-        <Stat label="On post now" value={sum("on_post")} tone="text-emerald-700" />
+        <Stat label="On site now" value={sum("on_post")} tone="text-emerald-700" />
         <Stat label="Approved hrs (7 days)" value={fmtHours(sum("hours7"))} />
         <Stat label="Live deals" value={sum("live_deals")} tone="text-brand-700" />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card overflow-x-auto lg:col-span-2">
           <table className="table">
-            <thead><tr><th>Organization</th><th>Owner(s)</th><th>Groups</th><th>Workers</th><th>On post</th><th>Hrs 7d</th><th>Deals</th><th></th></tr></thead>
+            <thead><tr><th>Organization</th><th>Owner(s)</th><th>Groups</th><th>Workers</th><th>On site</th><th>Hrs 7d</th><th>Deals</th><th></th></tr></thead>
             <tbody>
               {orgs.map((o) => (
                 <tr key={o.id} className="hover:bg-slate-50">

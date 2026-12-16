@@ -39,7 +39,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/ad
       {stats && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Stat label="Workers" value={stats.workers} />
-          <Stat label="On post now" value={stats.on_post} tone="text-emerald-700" />
+          <Stat label="On site now" value={stats.on_post} tone="text-emerald-700" />
           <Stat label="Approved hrs (7d)" value={fmtHours(stats.hours7)} />
           <Stat label="Shifts (30d)" value={stats.assigned30} />
           <Stat label="No-show rate (30d)" value={rate == null ? "—" : `${rate}%`} tone={rate != null && rate >= 15 ? "text-red-600" : undefined} />

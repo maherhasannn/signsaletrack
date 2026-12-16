@@ -16,9 +16,10 @@ export function rowIssues(row: DraftRow, dates: string[], lk: Lookups): RowIssue
   if (!row.city) issues.push({ field: "city", message: "City missing" });
   if (!row.state) issues.push({ field: "state", message: "State missing" });
   if (!row.walkers || row.walkers < 1) issues.push({ field: "walkers", message: "Walkers missing" });
-  if (!row.rep) issues.push({ field: "rep", message: "REP missing" });
-  else if (!lk.aliases[row.rep.toUpperCase()]) issues.push({ field: "rep", message: `REP "${row.rep}" isn't mapped to a manager` });
-  if (!row.liquidatorCode) issues.push({ field: "liquidatorCode", message: "Liquidator company missing" });
+  // Company is optional. A live-edited store keeps its current manager while its REP is unchanged.
+  const keepsRep = row.live && row.rep === row.live.rep && !!row.live.repMemberId;
+  if (!row.rep && !keepsRep) issues.push({ field: "rep", message: "REP missing" });
+  else if (!keepsRep && !lk.aliases[row.rep.toUpperCase()]) issues.push({ field: "rep", message: `REP "${row.rep}" isn't mapped to a manager` });
   for (const d of dates) {
     const c = row.days[d];
     if (!c || c.kind === "missing") issues.push({ field: `day:${d}`, message: `${d}: shift time or Closed needed` });

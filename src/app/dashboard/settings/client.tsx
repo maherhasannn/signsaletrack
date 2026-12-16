@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import type { NotifyPrefs, OrgSettings } from "@/db/schema";
 import { authClient } from "@/lib/auth-client";
 import { saveMyAlerts, saveOrgSettings } from "./actions";
+import { CONTRACTOR_CLAUSE_EN, CONTRACTOR_CLAUSE_ES } from "@/lib/defaults";
 
 export function AlertsForm({ events, prefs, phone }: { events: { key: string; label: string }[]; prefs: NotifyPrefs; phone: string }) {
   const [pending, start] = useTransition();
@@ -59,8 +60,8 @@ export function OrgForm({ name, s, smsReady }: { name: string; s: OrgSettings; s
         <div><label className="label">No-show after (min past start)</label><input name="noShowMinutes" type="number" defaultValue={s.noShowMinutes} className="input" /></div>
         <div><label className="label">Long-shift alert (hrs after start)</label><input name="longShiftHours" type="number" defaultValue={s.longShiftHours} className="input" /></div>
         <div><label className="label">Geofence (meters)</label><input name="geofenceMeters" type="number" defaultValue={s.geofenceMeters} className="input" /></div>
-        <div><label className="label">&quot;I&apos;m on post&quot; interval (min)</label><input name="pingIntervalMinutes" type="number" defaultValue={s.pingIntervalMinutes} className="input" /></div>
-        <div><label className="label">Liquidator history (days)</label><input name="liquidatorHistoryDays" type="number" defaultValue={s.liquidatorHistoryDays} className="input" /></div>
+        <div><label className="label">&quot;I&apos;m on site&quot; interval (min)</label><input name="pingIntervalMinutes" type="number" defaultValue={s.pingIntervalMinutes} className="input" /></div>
+        <div><label className="label">Consultant history (days)</label><input name="liquidatorHistoryDays" type="number" defaultValue={s.liquidatorHistoryDays} className="input" /></div>
       </div>
       {smsReady && (
         <label className="flex items-center gap-2 text-sm">
@@ -71,6 +72,11 @@ export function OrgForm({ name, s, smsReady }: { name: string; s: OrgSettings; s
       <div className="grid gap-3 md:grid-cols-2">
         <div><label className="label">Walker rules: English</label><textarea name="shiftRulesEn" defaultValue={s.shiftRulesEn} rows={12} className="input font-mono text-xs" /></div>
         <div><label className="label">Walker rules: Español</label><textarea name="shiftRulesEs" defaultValue={s.shiftRulesEs} rows={12} className="input font-mono text-xs" /></div>
+        <div className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+          <div className="mb-1 font-semibold">Always shown at the bottom of the rules (locked). Walkers must tick it before they can check in:</div>
+          <div>EN: {CONTRACTOR_CLAUSE_EN}</div>
+          <div>ES: {CONTRACTOR_CLAUSE_ES}</div>
+        </div>
         <div><label className="label">Canada privacy notice: English</label><textarea name="canadaConsentEn" defaultValue={s.canadaConsentEn} rows={5} className="input text-xs" /></div>
         <div><label className="label">Canada privacy notice: Español</label><textarea name="canadaConsentEs" defaultValue={s.canadaConsentEs} rows={5} className="input text-xs" /></div>
       </div>

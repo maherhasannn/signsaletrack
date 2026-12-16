@@ -4,12 +4,13 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireCtx } from "@/lib/session";
 import { slotScope } from "@/lib/scope";
-import { Badge, PageHeader } from "@/components/ui";
+import { Badge, ContactLine, PageHeader } from "@/components/ui";
+import { consultantFor, reportsToBatch } from "@/lib/contacts";
 import { ShiftMap, MapLegend, type MapPoint } from "@/components/shift-map";
 import { fmtLocal, fmtTime12, fmtHours } from "@/lib/time";
 import { attHours, slotStatus, STATUS_META } from "@/lib/status";
 import { formatPhone } from "@/lib/phone";
-import { ReviewButtons, AdjustForm, ManagerClockOut } from "./client";
+import { ReviewButtons, AdjustForm, ManagerClockOut, SendToFinance } from "./client";
 
 export const metadata = { title: "Shift" };
 
@@ -36,9 +37,12 @@ export default async function ShiftPage({ params }: PageProps<"/dashboard/shifts
   const photos = await db.select().from(t.photos).where(eq(t.photos.attendanceId, id)).orderBy(desc(t.photos.attempt), asc(t.photos.createdAt));
   const pings = await db.select().from(t.pings).where(eq(t.pings.attendanceId, id)).orderBy(asc(t.pings.at));
   const history = isLiq ? [] : await db.select().from(t.auditLog).where(and(eq(t.auditLog.entityType, "attendance"), eq(t.auditLog.entityId, id))).orderBy(asc(t.auditLog.createdAt));
-  const actorIds = [...new Set([...history.map((h) => h.actorMemberId), att.reviewedByMemberId, att.adjustedByMemberId].filter((x): x is string => !!x))];
-  const actors = actorIds.length ? await db.select({ id: t.members.id, name: t.members.name }).from(t.members).where(inArray(t.members.id, actorIds)) : [];
+  const actorIds = [...new Set([...history.map((h) => h.actorMemberId), att.reviewedByMemberId, att.adjustedByMemberId, ds.liquidatorMemberId].filter((x): x is string => !!x))];
+  const actors = actorIds.length ? await db.select({ id: t.members.id, name: t.members.name, phone: t.members.phone }).from(t.members).where(inArray(t.members.id, actorIds)) : [];
   const actorName = Object.fromEntries(actors.map((a) => [a.id, a.name]));
+  const manager = (await reportsToBatch([{ key: "x", ds, workerId: worker.id }])).x;
+  const consultant = consultantFor(ds, Object.fromEntries(actors.map((a) => [a.id, a])));
+  const completed = !!(att.clockOutAt || att.adjustedOutAt);
 
   const geofence = ctx.org.settings.geofenceMeters;
   const current = photos.filter((p) => p.attempt === att.attempt);
@@ -150,6 +154,19 @@ export default async function ShiftPage({ params }: PageProps<"/dashboard/shifts
               </>
             )}
           </div>
+
+          <div className="card space-y-2 p-4">
+            <h2 className="font-semibold">Contacts</h2>
+            <ContactLine label={manager?.role ?? "Manager"} c={manager} />
+            {!isLiq && <ContactLine label="Consultant" c={consultant} />}
+          </div>
+
+          {!isLiq && completed && (
+            <div className="card space-y-3 p-4">
+              <h2 className="font-semibold">Send to finance</h2>
+              <SendToFinance id={att.id} recent={ctx.org.settings.financeRecipients ?? []} />
+            </div>
+          )}
 
           {!isLiq && (
             <div className="card space-y-3 p-4">

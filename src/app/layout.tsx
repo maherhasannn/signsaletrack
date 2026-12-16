@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Verified check-ins, live tracking and billable hours for sign walkers.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ea580c" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ea580c" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -157,7 +157,7 @@ export async function setStoreApprover(dealStoreId: string, assistantId: string 
     if (!row) throw new Error("Store not in your scope");
     if (assistantId) {
       const [a] = await db.select().from(t.members).where(and(eq(t.members.id, assistantId), eq(t.members.role, "assistant"), eq(t.members.orgId, ctx.org.id)));
-      if (!a || (row.ds.repMemberId && a.parentMemberId !== row.ds.repMemberId)) throw new Error("Pick an assistant of this store's regional manager");
+      if (!a || (row.ds.repMemberId && a.parentMemberId !== row.ds.repMemberId)) throw new Error("Pick a team manager of this store's regional manager");
     }
     await db.update(t.dealStores).set({ approverMemberId: assistantId }).where(eq(t.dealStores.id, dealStoreId));
     await audit(ctx, ctx.org.id, "store.approver", "deal_store", dealStoreId, { assistantId });
