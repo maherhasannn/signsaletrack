@@ -105,6 +105,10 @@ export default function PrivacyPage() {
 
       <H>Contact us</H>
       <p>Sign Sale Inc. · <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+
+      <p className="border-t border-slate-200 pt-4">
+        All the above categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.
+      </p>
     </main>
   );
 }
