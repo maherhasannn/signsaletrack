@@ -461,12 +461,21 @@ export const notificationLog = pgTable(
     event: text("event").notNull(),
     subject: text("subject"),
     body: text("body").notNull(),
-    status: text("status").notNull(), // sent | failed | skipped
+    status: text("status").notNull(), // sent | delivered | failed | skipped | received
     error: text("error"),
+    /** Provider message id (Surge msg_...), used to match delivery webhooks. */
+    providerId: text("provider_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("notif_org_created").on(t.orgId, t.createdAt)],
+  (t) => [index("notif_org_created").on(t.orgId, t.createdAt), index("notif_provider_id").on(t.providerId)],
 );
+
+/** Phone numbers that replied STOP. Global (one sending number serves every org). */
+export const smsOptOuts = pgTable("sms_opt_outs", {
+  phone: text("phone").primaryKey(), // E.164
+  optedOutAt: timestamp("opted_out_at", { withTimezone: true }).notNull().defaultNow(),
+  source: text("source").notNull().default("stop"), // stop | api_error
+});
 
 export const auditLog = pgTable(
   "audit_log",

@@ -1,12 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, t } from "@/db";
 import { actionCtx, audit, type Ctx } from "@/lib/session";
+import { surgeConfigured } from "@/lib/surge";
 import { slotScope, workerScope, dealStoreScope } from "@/lib/scope";
-import { issueWorkerLink, managerOf, upsertWorker, attachWorkerToManager, type NewWorker } from "@/lib/workers";
+import { issueWorkerLink, type LinkChannel, managerOf, upsertWorker, attachWorkerToManager, type NewWorker } from "@/lib/workers";
 
-type R = { ok: boolean; error?: string; url?: string; count?: number };
+type R = { ok: boolean; error?: string; url?: string; count?: number; texted?: number; emailed?: number; smsError?: string };
 const fail = (e: unknown): R => ({ ok: false, error: (e as Error).message });
 
 async function scopedSlot(ctx: Ctx, slotId: string) {
@@ -89,9 +90,10 @@ export async function unassign(slotId: string): Promise<R> {
 }
 
 /** Send (or resend) personal links to workers assigned in this deal within the caller's scope. */
-export async function sendLinks(dealId: string, workerIds: string[] | "unsent"): Promise<R> {
+export async function sendLinks(dealId: string, workerIds: string[] | "unsent", via: LinkChannel[] = ["sms", "email"]): Promise<R> {
   try {
     const ctx = await actionCtx(["owner", "regional", "assistant"]);
+    const sms = surgeConfigured() && !!ctx.org.settings.smsEnabled;
     const rows = await db
       .selectDistinct({ workerId: t.slots.workerId })
       .from(t.slots)
@@ -105,20 +107,24 @@ export async function sendLinks(dealId: string, workerIds: string[] | "unsent"):
         .from(t.workerLinks)
         .where(and(eq(t.workerLinks.dealId, dealId), isNull(t.workerLinks.revokedAt), inArray(t.workerLinks.workerId, ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])));
       const sentSet = new Set(sent.map((s) => s.workerId));
-      const withEmail = ids.length ? await db.select({ id: t.workers.id }).from(t.workers).where(and(inArray(t.workers.id, ids), isNotNull(t.workers.email))) : [];
-      const emailSet = new Set(withEmail.map((w) => w.id));
-      ids = ids.filter((i) => !sentSet.has(i) && emailSet.has(i));
+      const contacts = ids.length ? await db.select({ id: t.workers.id, email: t.workers.email, phone: t.workers.phone }).from(t.workers).where(inArray(t.workers.id, ids)) : [];
+      const reachable = new Set(contacts.filter((w) => (w.email && via.includes("email")) || (sms && w.phone && via.includes("sms"))).map((w) => w.id));
+      ids = ids.filter((i) => !sentSet.has(i) && reachable.has(i));
     } else {
       ids = ids.filter((i) => workerIds.includes(i));
     }
-    let n = 0;
+    let n = 0, texted = 0, emailed = 0;
+    let smsError: string | undefined;
     for (const id of ids) {
-      const r = await issueWorkerLink(ctx.org.id, id, dealId, { send: true });
+      const r = await issueWorkerLink(ctx.org.id, id, dealId, { send: true, via });
       if (r.sent) n++;
-      await audit(ctx, ctx.org.id, "link.sent", "worker", id, { dealId, delivered: r.sent });
+      if (r.texted) texted++;
+      if (r.emailed) emailed++;
+      if (r.smsError) smsError = r.smsError;
+      await audit(ctx, ctx.org.id, "link.sent", "worker", id, { dealId, delivered: r.sent, texted: r.texted, emailed: r.emailed });
     }
     revalidatePath(`/dashboard/deals/${dealId}`);
-    return { ok: true, count: n };
+    return { ok: true, count: n, texted, emailed, smsError };
   } catch (e) {
     return fail(e);
   }

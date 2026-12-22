@@ -9,6 +9,7 @@ import { consultantFor, reportsToBatch } from "@/lib/contacts";
 import { slotStatus, STATUS_META, attHours } from "@/lib/status";
 import { fmtTime12, weekdayShort, dateRange, fmtHours, todayIn } from "@/lib/time";
 import { formatPhone } from "@/lib/phone";
+import { surgeConfigured } from "@/lib/surge";
 import { SlotCell, SendLinksButton, WorkerLinkRow, StoreControls, EditDealButton, DeleteDealButton } from "./client";
 import { StickyScroll } from "@/components/sticky-scroll";
 import { LiquidatorSelect } from "./liquidator-select";
@@ -76,7 +77,8 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
   const reportsTo = isLiq
     ? await reportsToBatch(rows.filter((r) => r.att?.status === "approved").map((r) => ({ key: r.slot.id, ds: r.ds, workerId: r.slot.workerId })))
     : {};
-  const unsent = workerIds.filter((w) => !linkBy[w] && wById[w]?.email).length;
+  const sms = surgeConfigured() && !!ctx.org.settings.smsEnabled;
+  const unsent = workerIds.filter((w) => !linkBy[w] && (wById[w]?.email || (sms && wById[w]?.phone))).length;
 
   return (
     <div className="space-y-6">
@@ -88,7 +90,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
           !isLiq && (
             <>
               {role === "owner" && deal.status === "published" && <EditDealButton dealId={deal.id} inProgress={!!deal.draft} />}
-              <SendLinksButton dealId={deal.id} unsent={unsent} />
+              <SendLinksButton dealId={deal.id} unsent={unsent} sms={sms} />
               <Link href={`/dashboard/export?deal=${deal.id}`} className="btn-secondary">Export hours</Link>
               {role === "owner" && <DeleteDealButton dealId={deal.id} />}
             </>
@@ -216,6 +218,7 @@ export default async function DealPage({ params, searchParams }: PageProps<"/das
                 <WorkerLinkRow
                   key={w.id}
                   dealId={deal.id}
+                  sms={sms}
                   worker={{ id: w.id, name: w.name, contact: [formatPhone(w.phone), w.email].filter(Boolean).join(" · "), phone: w.phone, email: w.email, firstName: w.name.split(" ")[0], es: w.language === "es" }}
                   link={linkBy[w.id] ? { lastSentAt: linkBy[w.id].lastSentAt?.toISOString() ?? null, sendCount: linkBy[w.id].sendCount } : null}
                 />

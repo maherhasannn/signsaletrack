@@ -22,6 +22,13 @@
       "when": 1797411391419,
       "tag": "0002_round4",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797905392287,
+      "tag": "0003_sms",
+      "breakpoints": true
     }
   ]
 }

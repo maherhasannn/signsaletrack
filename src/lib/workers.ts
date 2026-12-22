@@ -4,7 +4,7 @@ import { db, t } from "@/db";
 import type { Ctx } from "./session";
 import { normalizePhone } from "./phone";
 import { newToken, hashToken } from "./tokens";
-import { appUrl, sendEmail, sendSms } from "./notify";
+import { appUrl, sendEmail, sendSmsDetailed, smsReason } from "./notify";
 
 /** The regional manager whose worker database a member writes into. */
 export function managerOf(ctx: Ctx): string | null {
@@ -66,7 +66,9 @@ export async function upsertWorker(ctx: Ctx, w: NewWorker, managerId: string | n
 }
 
 /** Create (rotating any previous) the worker's personal link for a deal and send it by SMS and/or email. */
-export async function issueWorkerLink(orgId: string, workerId: string, dealId: string, opts: { send: boolean }) {
+export type LinkChannel = "sms" | "email";
+
+export async function issueWorkerLink(orgId: string, workerId: string, dealId: string, opts: { send: boolean; via?: LinkChannel[] }) {
   const [w] = await db.select().from(t.workers).where(eq(t.workers.id, workerId));
   const [deal] = await db.select().from(t.deals).where(eq(t.deals.id, dealId));
   if (!w || !deal) throw new Error("Not found");
@@ -97,14 +99,23 @@ export async function issueWorkerLink(orgId: string, workerId: string, dealId: s
     .returning({ id: t.workerLinks.id });
   const url = appUrl(`/w/${token}`);
   let sent = false;
+  let texted = false;
+  let emailed = false;
+  let smsError: string | undefined;
+  const via = opts.via ?? ["sms", "email"];
   if (opts.send) {
     const es = w.language === "es";
     const text = es
       ? `SignSaleTrack: Hola ${w.name.split(" ")[0]}, este es su enlace para ${deal.name}. Úselo para registrarse y salir cada día: ${url}`
       : `SignSaleTrack: Hi ${w.name.split(" ")[0]}, here's your check-in link for ${deal.name}. Use it to check in and clock out each day: ${url}`;
-    if (w.phone) sent = (await sendSms(orgId, w.phone, text + (es ? " Responda STOP para cancelar." : " Reply STOP to opt out."), "worker_link")) || sent;
-    if (w.email) sent = (await sendEmail(orgId, w.email, es ? `Su enlace de registro — ${deal.name}` : `Your check-in link — ${deal.name}`, text, "worker_link")) || sent;
+    if (w.phone && via.includes("sms")) {
+      const r = await sendSmsDetailed(orgId, w.phone, text + (es ? " Responda STOP para cancelar." : " Reply STOP to opt out."), "worker_link");
+      texted = r.ok;
+      if (r.error) smsError = smsReason(r.error);
+    }
+    if (w.email && via.includes("email")) emailed = await sendEmail(orgId, w.email, es ? `Su enlace de registro — ${deal.name}` : `Your check-in link — ${deal.name}`, text, "worker_link");
+    sent = texted || emailed;
     if (sent) await db.update(t.workerLinks).set({ lastSentAt: new Date(), sendCount: (carry?.sendCount ?? 0) + 1 }).where(eq(t.workerLinks.id, link.id));
   }
-  return { url, sent };
+  return { url, sent, texted, emailed, smsError };
 }

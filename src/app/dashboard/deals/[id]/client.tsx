@@ -129,24 +129,35 @@ function AssignDialog({ slotId, onClose }: { slotId: string; onClose: () => void
   );
 }
 
-export function SendLinksButton({ dealId, unsent }: { dealId: string; unsent: number }) {
+/** Summarize a send result, e.g. "Texted 3 · Emailed 2". */
+function sentMsg(r: { ok: boolean; error?: string; count?: number; texted?: number; emailed?: number; smsError?: string }, sms: boolean) {
+  if (!r.ok) return r.error ?? "Failed";
+  const parts = [r.texted ? `Texted ${r.texted}` : "", r.emailed ? `Emailed ${r.emailed}` : ""].filter(Boolean);
+  if (r.smsError) parts.push(`Text not sent: ${r.smsError}`);
+  if (parts.length) return parts.join(" · ");
+  return sms ? "Link saved, but nothing could be sent" : "Link saved, but email isn't configured yet";
+}
+
+export function SendLinksButton({ dealId, unsent, sms }: { dealId: string; unsent: number; sms: boolean }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
+  const verb = sms ? "Send" : "Email";
   return (
     <div className="flex items-center gap-2">
-      {msg && <span className="text-xs text-emerald-700">{msg}</span>}
+      {msg && <span className={`text-xs ${/not sent|nothing|isn't|Failed/i.test(msg) ? "text-amber-700" : "text-emerald-700"}`}>{msg}</span>}
       <button
         className="btn-primary"
         disabled={pending || unsent === 0}
-        onClick={() => start(async () => { const r = await sendLinks(dealId, "unsent"); setMsg(r.ok ? (r.count ? `Emailed ${r.count} link${r.count === 1 ? "" : "s"}` : "Email isn't configured yet") : r.error ?? "Failed"); })}
+        title={sms ? "Texts workers who have a mobile number and emails those who have an email" : undefined}
+        onClick={() => start(async () => setMsg(sentMsg(await sendLinks(dealId, "unsent"), sms)))}
       >
-        {pending ? "Sending…" : unsent ? `Email links (${unsent} new)` : "No new links to email"}
+        {pending ? "Sending…" : unsent ? `${verb} links (${unsent} new)` : `No new links to ${verb.toLowerCase()}`}
       </button>
     </div>
   );
 }
 
-export function WorkerLinkRow({ dealId, worker, link }: { dealId: string; worker: { id: string; name: string; contact: string; phone: string | null; email: string | null; firstName: string; es: boolean }; link: { lastSentAt: string | null; sendCount: number } | null }) {
+export function WorkerLinkRow({ dealId, sms, worker, link }: { dealId: string; sms: boolean; worker: { id: string; name: string; contact: string; phone: string | null; email: string | null; firstName: string; es: boolean }; link: { lastSentAt: string | null; sendCount: number } | null }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
   const [url, setUrl] = useState("");
@@ -156,16 +167,21 @@ export function WorkerLinkRow({ dealId, worker, link }: { dealId: string; worker
       <td className="text-xs text-slate-600">{worker.contact}</td>
       <td className="text-xs">
         {link ? (link.lastSentAt ? <>Sent {new Date(link.lastSentAt).toLocaleString()} ({link.sendCount}×)</> : "Link created (copied, not sent)") : <span className="text-amber-700">Not sent</span>}
-        {msg && <div className="text-emerald-700">{msg}</div>}
+        {msg && <div className={/not sent|nothing|isn't|Failed/i.test(msg) ? "text-amber-700" : "text-emerald-700"}>{msg}</div>}
         {url && <input readOnly value={url} className="input mt-1 py-1 text-xs" onFocus={(e) => e.currentTarget.select()} />}
       </td>
       <td className="whitespace-nowrap text-right">
+        {sms && worker.phone && (
+          <button className="btn-secondary px-2 py-1 text-xs" disabled={pending} onClick={() => start(async () => setMsg(sentMsg(await sendLinks(dealId, [worker.id], ["sms"]), sms)))}>
+            {link ? "Resend by text" : "Text link"}
+          </button>
+        )}{" "}
         {worker.email && (
-          <button className="btn-secondary px-2 py-1 text-xs" disabled={pending} onClick={() => start(async () => { const r = await sendLinks(dealId, [worker.id]); setMsg(r.ok ? (r.count ? "Emailed" : "Link saved, but email isn't configured yet") : r.error ?? ""); })}>
+          <button className="btn-secondary px-2 py-1 text-xs" disabled={pending} onClick={() => start(async () => setMsg(sentMsg(await sendLinks(dealId, [worker.id], ["email"]), sms)))}>
             {link ? "Resend by email" : "Email link"}
           </button>
         )}{" "}
-        {worker.phone && (
+        {!sms && worker.phone && (
           <button
             className="btn-secondary px-2 py-1 text-xs"
             disabled={pending}
