@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, LEGAL_NAME } from "@/lib/company";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata = { title: "Privacy Policy" };
 
 const EFFECTIVE = "December 21, 2026";
-const CONTACT = "hanwolf3272@gmail.com";
+const CONTACT = CONTACT_EMAIL;
 
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="pt-2 text-lg font-semibold text-slate-900">{children}</h2>;
@@ -16,7 +18,7 @@ export default function PrivacyPage() {
       <h1 className="text-2xl font-semibold text-slate-900">Privacy Policy</h1>
       <p className="text-slate-500">Effective {EFFECTIVE}</p>
       <p>
-        SignSaleTrack (signsaletrack.com) is operated by Sign Sale Inc. (&quot;we&quot;, &quot;us&quot;). SignSaleTrack is a tool that companies use to
+        SignSaleTrack (signsaletrack.com) is operated by {LEGAL_NAME} (&quot;we&quot;, &quot;us&quot;). SignSaleTrack is a tool that companies use to
         schedule sign walkers at store sales, record their check-ins and hours, and keep their managers and store consultants informed. This policy
         explains what information we collect, how we use it, who we share it with, and the choices you have.
       </p>
@@ -106,11 +108,12 @@ export default function PrivacyPage() {
       <p>If we change this policy we will post the new version on this page with a new effective date.</p>
 
       <H>Contact us</H>
-      <p>Sign Sale Inc. · <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+      <p>{LEGAL_NAME} · <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
 
       <p className="border-t border-slate-200 pt-4">
         All the above categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.
       </p>
+      <SiteFooter className="border-t border-slate-200 pt-6" />
     </main>
   );
 }

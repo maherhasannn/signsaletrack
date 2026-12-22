@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, LEGAL_NAME } from "@/lib/company";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata = { title: "Terms & Conditions" };
 
 const EFFECTIVE = "December 21, 2026";
-const CONTACT = "hanwolf3272@gmail.com";
+const CONTACT = CONTACT_EMAIL;
 
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="pt-2 text-lg font-semibold text-slate-900">{children}</h2>;
@@ -17,7 +19,7 @@ export default function TermsPage() {
       <p className="text-slate-500">Effective {EFFECTIVE}</p>
       <p>
         These Terms &amp; Conditions (&quot;Terms&quot;) govern your use of SignSaleTrack (signsaletrack.com and its check-in links and messages), operated by
-        Sign Sale Inc. (&quot;we&quot;, &quot;us&quot;). By creating an account, applying to work, opening a check-in link or otherwise using SignSaleTrack, you agree to
+        {LEGAL_NAME} (&quot;we&quot;, &quot;us&quot;). By creating an account, applying to work, opening a check-in link or otherwise using SignSaleTrack, you agree to
         these Terms and to our <Link href="/privacy" className="underline">Privacy Policy</Link>. If you do not agree, do not use SignSaleTrack.
       </p>
 
@@ -37,7 +39,7 @@ export default function TermsPage() {
       <H>3. Sign walkers</H>
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          Your work arrangement, including pay, is between you and the company or manager that scheduled you, not with Sign Sale Inc. and not with the store.
+          Your work arrangement, including pay, is between you and the company or manager that scheduled you, not with {LEGAL_NAME} and not with the store.
           By checking in you acknowledge that you are not a representative of any store or company but a private contractor, as stated in the shift rules.
         </li>
         <li>Your check-in link is personal. Do not share it or let anyone else check in for you.</li>
@@ -89,7 +91,7 @@ export default function TermsPage() {
 
       <H>8. Our service</H>
       <p>
-        SignSaleTrack, including its software, design and name, belongs to Sign Sale Inc. We may change, suspend or discontinue features at any time. We may
+        SignSaleTrack, including its software, design and name, belongs to {LEGAL_NAME} We may change, suspend or discontinue features at any time. We may
         suspend or end access for anyone who breaks these Terms or puts the service or other users at risk. A company may remove its users at any time.
       </p>
 
@@ -101,7 +103,7 @@ export default function TermsPage() {
 
       <H>10. Limitation of liability</H>
       <p>
-        To the fullest extent permitted by law, Sign Sale Inc. will not be liable for any indirect, incidental, special, consequential or punitive damages, or
+        To the fullest extent permitted by law, {LEGAL_NAME} will not be liable for any indirect, incidental, special, consequential or punitive damages, or
         for lost wages, profits, revenue or data, arising from your use of SignSaleTrack. Our total liability for any claim relating to SignSaleTrack is limited to
         the greater of the amount you paid us for SignSaleTrack in the 12 months before the claim, or US $100. Some jurisdictions do not allow these
         limitations, so they may not apply to you.
@@ -109,7 +111,7 @@ export default function TermsPage() {
 
       <H>11. Indemnity</H>
       <p>
-        If you use SignSaleTrack for a company, that company agrees to defend and indemnify Sign Sale Inc. against claims arising from its workers, its use of
+        If you use SignSaleTrack for a company, that company agrees to defend and indemnify {LEGAL_NAME} against claims arising from its workers, its use of
         the records SignSaleTrack produces, or its breach of these Terms or the law.
       </p>
 
@@ -120,7 +122,8 @@ export default function TermsPage() {
       </p>
 
       <H>13. Contact us</H>
-      <p>Sign Sale Inc. · <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+      <p>{LEGAL_NAME} · <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+      <SiteFooter className="border-t border-slate-200 pt-6" />
     </main>
   );
 }

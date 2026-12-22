@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui";
+import { SiteFooter } from "@/components/site-footer";
 import { PhoneScene } from "./phone-scene";
 import { CheckinCard } from "./checkin-card";
 
@@ -29,7 +30,9 @@ export function Landing() {
 
       <header className="relative z-10 flex items-center justify-between px-5 py-4 sm:px-8">
         <Logo className="text-xl" />
-        <nav className="flex gap-2">
+        <nav className="flex items-center gap-2">
+          <span className="hidden md:block"><Link href="/about" className="btn-ghost">About</Link></span>
+          <span className="hidden md:block"><Link href="/contact" className="btn-ghost">Contact</Link></span>
           <span className="hidden sm:block"><Link href="/join" className="btn-ghost">Apply to work</Link></span>
           <Link href="/login" className="btn-primary shadow-lg shadow-orange-500/20">Sign in</Link>
         </nav>
@@ -86,7 +89,7 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className="relative z-10 hidden px-8 pb-3 text-center text-xs text-slate-400 sm:block">© {new Date().getFullYear()} Sign Sale Track · <Link href="/privacy" className="hover:text-slate-600">Privacy</Link> · <Link href="/terms" className="hover:text-slate-600">Terms</Link></footer>
+      <SiteFooter className="relative z-10 px-8 pb-3" />
     </div>
   );
 }

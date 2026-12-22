@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui";
+import { SiteFooter } from "@/components/site-footer";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Logo />
         </Link>
         <div className="card p-6">{children}</div>
-        <p className="mt-4 text-center text-xs text-slate-400"><Link href="/privacy" className="hover:text-slate-600">Privacy Policy</Link> · <Link href="/terms" className="hover:text-slate-600">Terms &amp; Conditions</Link></p>
+        <SiteFooter className="mt-4" />
       </div>
     </main>
   );
