@@ -36,7 +36,8 @@ export default function SmsTermsPage() {
         <h2 className="font-semibold text-slate-900">Privacy</h2>
         <p>
           Your mobile number is used only to send the messages described above. We do not sell, rent or share mobile numbers or text-messaging
-          opt-in data with third parties or affiliates for marketing purposes.
+          opt-in data with third parties or affiliates for marketing purposes. See our full{" "}
+          <Link href="/privacy" className="underline">Privacy Policy</Link>.
         </p>
       </section>
       <section lang="es" className="space-y-2 border-t border-slate-200 pt-5">
