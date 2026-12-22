@@ -3,11 +3,11 @@ import { useActionState, useState } from "react";
 import { applyToWork } from "./actions";
 
 const T = {
-  en: { title: "Apply to work as a sign walker", sub: "Hold signs at store sales near you. Paid by the hour.", name: "Full name", phone: "Mobile number", email: "Email (optional)", city: "City", state: "State / Province", country: "Country", lang: "Preferred language", mgr: "Manager who referred you (optional)", none: "None / not sure", consent: "I agree to receive automated texts from SignSaleTrack about my shifts, check-in links and schedules.", disclosure: "Optional. Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out. Consent is not required to apply or for any purchase.", terms: "Terms of service", privacy: "Privacy policy", submit: "Submit application", done: "Thanks! A manager will contact you when there's work near you.", toggle: "Español" },
-  es: { title: "Solicite trabajo como portador de letreros", sub: "Sostenga letreros en ventas de tiendas cerca de usted. Pago por hora.", name: "Nombre completo", phone: "Número de celular", email: "Correo (opcional)", city: "Ciudad", state: "Estado / Provincia", country: "País", lang: "Idioma preferido", mgr: "Gerente que le recomendó (opcional)", none: "Ninguno / no estoy seguro", consent: "Acepto recibir mensajes de texto automáticos de SignSaleTrack sobre mis turnos, enlaces de registro y horarios.", disclosure: "Opcional. La frecuencia de los mensajes varía. Pueden aplicar tarifas de mensajes y datos. Responda HELP para ayuda o STOP para cancelar. El consentimiento no es necesario para presentar su solicitud ni para ninguna compra.", terms: "Términos del servicio", privacy: "Política de privacidad", submit: "Enviar solicitud", done: "¡Gracias! Un gerente le contactará cuando haya trabajo cerca de usted.", toggle: "English" },
+  en: { title: "Apply to work as a sign walker", sub: "Hold signs at store sales near you. Paid by the hour.", name: "Full name", phone: "Mobile number", email: "Email (optional)", city: "City", state: "State / Province", country: "Country", lang: "Preferred language", consent: "I agree to receive automated texts from SignSaleTrack about my shifts, check-in links and schedules.", disclosure: "Optional. Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out. Consent is not required to apply or for any purchase.", terms: "Terms of service", privacy: "Privacy policy", submit: "Submit application", done: "Thanks! A manager will contact you when there's work near you.", toggle: "Español" },
+  es: { title: "Solicite trabajo como portador de letreros", sub: "Sostenga letreros en ventas de tiendas cerca de usted. Pago por hora.", name: "Nombre completo", phone: "Número de celular", email: "Correo (opcional)", city: "Ciudad", state: "Estado / Provincia", country: "País", lang: "Idioma preferido", consent: "Acepto recibir mensajes de texto automáticos de SignSaleTrack sobre mis turnos, enlaces de registro y horarios.", disclosure: "Opcional. La frecuencia de los mensajes varía. Pueden aplicar tarifas de mensajes y datos. Responda HELP para ayuda o STOP para cancelar. El consentimiento no es necesario para presentar su solicitud ni para ninguna compra.", terms: "Términos del servicio", privacy: "Política de privacidad", submit: "Enviar solicitud", done: "¡Gracias! Un gerente le contactará cuando haya trabajo cerca de usted.", toggle: "English" },
 };
 
-export function JoinForm({ managers, orgSlug }: { managers: { id: string; name: string }[]; orgSlug: string }) {
+export function JoinForm({ orgSlug }: { orgSlug: string }) {
   const [lang, setLang] = useState<"en" | "es">("en");
   const [state, action, pending] = useActionState(applyToWork, null);
   const s = T[lang];
@@ -46,9 +46,6 @@ export function JoinForm({ managers, orgSlug }: { managers: { id: string; name: 
         <div className="w-28"><label className="label">{s.state}</label><input name="state" required className="input py-3 uppercase" maxLength={3} /></div>
       </div>
       <div><label className="label">{s.country}</label><select name="country" className="input py-3"><option value="US">United States</option><option value="CA">Canada</option><option value="MX">México</option></select></div>
-      {managers.length > 0 && (
-        <div><label className="label">{s.mgr}</label><select name="managerId" className="input py-3"><option value="">{s.none}</option>{managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-      )}
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button className="btn-primary w-full py-3 text-base" disabled={pending}>{s.submit}</button>
     </form>
