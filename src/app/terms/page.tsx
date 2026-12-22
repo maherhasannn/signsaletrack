@@ -65,10 +65,10 @@ export default function TermsPage() {
         and shift alerts for managers and consultants. These are operational messages, not marketing.
       </p>
       <ul className="list-disc space-y-1 pl-5">
-        <li>Message frequency varies with your shifts and alert choices. Message and data rates may apply.</li>
+        <li>Message frequency varies. Sign walkers typically receive one text per sale they are scheduled for (plus any resent link). Managers and consultants receive one text per alert they turn on, which can be several a day during a sale. Message and data rates may apply.</li>
         <li>Reply <strong>STOP</strong> to cancel at any time; you will receive no further texts unless you reply <strong>START</strong>. Reply <strong>HELP</strong> for help, or email {CONTACT}.</li>
         <li>Carriers are not liable for delayed or undelivered messages.</li>
-        <li>Consent to receive texts is not a condition of any purchase. Your mobile number and text-message consent are not shared with third parties for their marketing.</li>
+        <li>Consent to receive texts is not a condition of any purchase. Your mobile number and text-message consent are not shared with any third parties. See our <Link href="/privacy" className="underline">Privacy Policy</Link>.</li>
       </ul>
 
       <H>6. Acceptable use</H>
