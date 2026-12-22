@@ -28,9 +28,9 @@ export default function SmsTermsPage() {
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold text-slate-900">Frequency, cost and help</h2>
-        <p>Message frequency varies with your shifts and alerts. Message and data rates may apply.</p>
+        <p>Message frequency varies. Sign walkers typically receive one text per sale they are scheduled for (plus any resent link). Managers and consultants receive one text per alert they turn on, which can be several a day during a sale. Message and data rates may apply.</p>
         <p>Reply <strong>STOP</strong> at any time to stop receiving texts, and <strong>START</strong> to resume. Reply <strong>HELP</strong> for help, or email <a href={`mailto:${CONTACT_EMAIL}`} className="underline">{CONTACT_EMAIL}</a>.</p>
-        <p>Carriers are not liable for delayed or undelivered messages.</p>
+        <p>Carriers are not liable for delayed or undelivered messages. Full terms: <Link href="/terms" className="underline">Terms &amp; Conditions</Link>.</p>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold text-slate-900">Privacy</h2>
