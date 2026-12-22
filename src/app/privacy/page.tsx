@@ -21,6 +21,8 @@ export default function PrivacyPage() {
         explains what information we collect, how we use it, who we share it with, and the choices you have.
       </p>
 
+      <p>Use of SignSaleTrack is also governed by our <Link href="/terms" className="underline">Terms &amp; Conditions</Link>.</p>
+
       <H>Information we collect</H>
       <p><strong>Sign walkers.</strong> When a manager schedules you or you apply to work, we collect:</p>
       <ul className="list-disc space-y-1 pl-5">

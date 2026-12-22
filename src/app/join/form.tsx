@@ -35,7 +35,7 @@ export function JoinForm({ managers, orgSlug }: { managers: { id: string; name: 
       {managers.length > 0 && (
         <div><label className="label">{s.mgr}</label><select name="managerId" className="input py-3"><option value="">{s.none}</option>{managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
       )}
-      <label className="flex gap-2 text-xs text-slate-600"><input type="checkbox" name="smsConsent" className="mt-0.5" defaultChecked /> {s.consent} <a href="/privacy" target="_blank" className="underline">Privacy</a></label>
+      <label className="flex gap-2 text-xs text-slate-600"><input type="checkbox" name="smsConsent" className="mt-0.5" defaultChecked /> {s.consent} <a href="/terms" target="_blank" className="underline">Terms</a> · <a href="/privacy" target="_blank" className="underline">Privacy</a></label>
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button className="btn-primary w-full py-3 text-base" disabled={pending}>{s.submit}</button>
     </form>
