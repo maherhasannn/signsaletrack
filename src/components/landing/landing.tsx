@@ -86,7 +86,7 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className="relative z-10 hidden px-8 pb-3 text-center text-xs text-slate-400 sm:block">© {new Date().getFullYear()} Sign Sale Track</footer>
+      <footer className="relative z-10 hidden px-8 pb-3 text-center text-xs text-slate-400 sm:block">© {new Date().getFullYear()} Sign Sale Track · <Link href="/privacy" className="hover:text-slate-600">Privacy</Link></footer>
     </div>
   );
 }
